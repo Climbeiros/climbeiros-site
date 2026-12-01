@@ -39,7 +39,7 @@ function localGuia(g: { cidade?: string | null; uf?: string | null }) {
       {parceiros && parceiros.length > 0 && (
         <div class="marcas-faixa">
           <h2>Marcas parceiras</h2>
-          <p class="marcas-faixa__sub">Marcas que apoiam a comunidade e têm desconto pra quem escala com a gente.</p>
+          <p class="marcas-faixa__sub">Marcas que apoiam a escalada e oferecem desconto para toda a comunidade.</p>
           <div class="marcas-grade">
             {parceiros.map((p) => {
               const pct = descontoPct(p.descricao);
