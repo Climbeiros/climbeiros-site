@@ -66,9 +66,9 @@ const pdfLocal = [
   ...(local?.croqui_referencias ?? []).map((c) => c.url).filter((u) => /\.pdf($|[?#])/i.test(u) || /drive\.google\.com\/file\//i.test(u)),
 ].find(Boolean) ?? null;
 
-// Croqui online oficial (site externo do local). Marcado com principal: true em croqui_referencias.
-// Aparece no topo como o PDF, quando o local não tem croqui em PDF.
-const croquiOnline = pdfLocal ? null : ((local?.croqui_referencias ?? []).find((c) => c.principal)?.url ?? null);
+// Croqui online (site externo). Quem tiver principal: true em croqui_referencias tem prioridade.
+// Sem PDF, o botão do topo usa o link marcado como principal ou, se não tiver, o primeiro link de croqui.
+const croquiOnline = pdfLocal ? null : (((local?.croqui_referencias ?? []).find((c) => c.principal) ?? (local?.croqui_referencias ?? [])[0])?.url ?? null);
 
 // Mapa dos setores (imagem aérea com cada setor clicável), quando o local tiver.
 const nomeCurto = (nome: string) => nomeSetorCurto(nome, local?.nome);
@@ -244,7 +244,7 @@ const jsonLdLocal = local
             <a href={pdfLocal} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo em PDF">📄 Croqui em PDF</a>
           )}
           {croquiOnline && (
-            <a href={croquiOnline} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo no site oficial do local">🧗 Croqui online ↗</a>
+            <a href={croquiOnline} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo no site de quem o mantém">📄 Croqui online</a>
           )}
           </div>
         </div>
