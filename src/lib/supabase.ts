@@ -49,7 +49,7 @@ export type Local = {
   imagem_capa_url: string | null;
   tipos: string[] | null;
   guia_recomendado: string | null;
-  croqui_referencias: { label: string; url: string }[] | null;
+  croqui_referencias: { label: string; url: string; principal?: boolean }[] | null;
   // true = o site não lista setores/vias daqui; só informações gerais + link pro guia (ex: Serra do Cipó).
   croqui_so_externo?: boolean | null;
   // Vídeos de quem já escalou aqui (com autorização de quem publicou).
