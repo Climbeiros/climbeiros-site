@@ -1,0 +1,63 @@
+---
+// src/components/BotaoInstagram.astro
+//
+// Botão flutuante que leva pro Instagram do Climbeiros. Fica fixo no canto
+// inferior ESQUERDO de todas as páginas (o canto direito é do botão de
+// feedback). Está incluído no Layout.astro, então não precisa importar em
+// cada página.
+---
+
+<a
+  class="botao-ig"
+  href="https://www.instagram.com/climbeiros/"
+  target="_blank"
+  rel="noopener"
+  aria-label="Siga o Climbeiros no Instagram"
+>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+  </svg>
+  <span class="texto-botao">@climbeiros</span>
+</a>
+
+<style>
+  .botao-ig {
+    position: fixed;
+    left: 22px;
+    bottom: 22px;
+    z-index: 999;
+    background: var(--verde-escuro);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 999px;
+    padding: 14px 20px 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--fonte-display);
+    letter-spacing: 0.02em;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(42, 31, 22, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .botao-ig:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(42, 31, 22, 0.34);
+    background: var(--laranja);
+  }
+  .botao-ig svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  @media (max-width: 520px) {
+    .botao-ig span.texto-botao { display: none; }
+    /* no celular vira só a bolinha com o ícone, igual o de feedback */
+    .botao-ig { padding: 11px; border-radius: 50%; left: 12px; bottom: 12px; opacity: 0.92; }
+  }
+
+  /* quando aparece o aviso "instalar o app" embaixo, o botão sobe junto */
+  :global(body.com-banner-instalar) .botao-ig {
+    bottom: calc(var(--altura-banner-instalar, 80px) + 14px);
+  }
+</style>
