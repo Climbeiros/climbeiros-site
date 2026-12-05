@@ -2,9 +2,9 @@
 // src/components/BotaoInstagram.astro
 //
 // Botão flutuante que leva pro Instagram do Climbeiros. Fica fixo no canto
-// inferior ESQUERDO de todas as páginas (o canto direito é do botão de
-// feedback). Está incluído no Layout.astro, então não precisa importar em
-// cada página.
+// inferior DIREITO de todas as páginas. Nas páginas que também têm o botão de
+// feedback (rotas), ele sobe e fica empilhado logo acima dele. Está incluído
+// no Layout.astro, então não precisa importar em cada página.
 ---
 
 <a
@@ -25,7 +25,7 @@
 <style>
   .botao-ig {
     position: fixed;
-    left: 22px;
+    right: 22px;
     bottom: 22px;
     z-index: 999;
     background: var(--verde-escuro);
@@ -53,11 +53,25 @@
   @media (max-width: 520px) {
     .botao-ig span.texto-botao { display: none; }
     /* no celular vira só a bolinha com o ícone, igual o de feedback */
-    .botao-ig { padding: 11px; border-radius: 50%; left: 12px; bottom: 12px; opacity: 0.92; }
+    .botao-ig { padding: 11px; border-radius: 50%; right: 12px; bottom: 12px; opacity: 0.92; }
+  }
+
+  /* página com botão de feedback: o do Instagram fica empilhado em cima dele */
+  :global(body:has(.botao-fb)) .botao-ig { bottom: 80px; }
+  @media (max-width: 520px) {
+    :global(body:has(.botao-fb)) .botao-ig { bottom: 62px; }
   }
 
   /* quando aparece o aviso "instalar o app" embaixo, o botão sobe junto */
   :global(body.com-banner-instalar) .botao-ig {
     bottom: calc(var(--altura-banner-instalar, 80px) + 14px);
+  }
+  :global(body.com-banner-instalar:has(.botao-fb)) .botao-ig {
+    bottom: calc(var(--altura-banner-instalar, 80px) + 72px);
+  }
+  @media (max-width: 520px) {
+    :global(body.com-banner-instalar:has(.botao-fb)) .botao-ig {
+      bottom: calc(var(--altura-banner-instalar, 80px) + 64px);
+    }
   }
 </style>
