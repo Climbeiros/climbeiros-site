@@ -22,7 +22,7 @@ const mosaico = [
   { src: FOTOS + 'climbeiras-rochelas.jpg', alt: 'Climbeiras em Rochelas, Serra do Cipó' },
   { src: FOTOS + 'geo-e-dea.jpg', alt: 'Geo e Dea na Pedreira do Garcia' },
   { src: FOTOS + 'treelab.jpg', alt: 'A galera na TreeLab' },
-  { src: FOTOS + 'pose-climbeiras.jpg', alt: 'Pose das Climbeiras' },
+  { src: FOTOS + 'pose-climbeiras.jpg', alt: 'Pose das Climbeiras', posicao: '50% 20%' },
 ];
 
 const bastidores = [
@@ -92,7 +92,7 @@ const valores = [
         </div>
         <div class="mosaico">
           {mosaico.map((f) => (
-            <img src={f.src} alt={f.alt} class={f.grande ? 'mosaico__grande' : undefined} loading="lazy" />
+            <img src={f.src} alt={f.alt} class={f.grande ? 'mosaico__grande' : undefined} style={f.posicao ? `object-position: ${f.posicao}` : undefined} loading="lazy" />
           ))}
         </div>
       </div>
