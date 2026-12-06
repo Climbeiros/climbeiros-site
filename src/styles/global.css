@@ -131,6 +131,23 @@ main:has(> .secao--creme:last-child) + .rodape { margin-top: 0; }
   color: var(--creme-claro);
 }
 
+/* Link padrão de "← Voltar" no fim das páginas do Escalada 101 e do Crux
+   (texto com seta, sem cara de botão — padronizado em 06/12/2026).
+   Uso: <p class="voltar-rodape"><a href="/crux" class="link-voltar" data-voltar>← Voltar pro Crux</a></p> */
+.voltar-rodape {
+  margin: 2.5rem 0 0;
+  text-align: left;
+}
+.link-voltar {
+  display: inline-block;
+  font-family: var(--fonte-corpo);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--laranja);
+  padding: 6px 0; /* área de toque maior no celular */
+}
+.link-voltar:hover { text-decoration: underline; }
+
 .grade {
   display: grid;
   gap: 28px;
