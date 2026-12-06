@@ -58,13 +58,26 @@ setores?.sort((a, b) => ordemNatural(a.lado, b.lado) || ordemNatural(a.nome, b.n
 // Croqui em PDF do local (pro botão no topo da página, ao lado de "Salvar offline").
 // Vem dos croquis em PDF dos setores ou das referências do próprio local.
 const { data: croquisPdf } = (setores ?? []).length
-  ? await supabase.from('croquis').select('url').eq('tipo', 'pdf')
-      .in('setor_id', (setores ?? []).map((s) => s.id)) as { data: { url: string | null }[] | null }
+  ? await supabase.from('croquis').select('url, titulo, setor_id').eq('tipo', 'pdf')
+      .in('setor_id', (setores ?? []).map((s) => s.id)) as { data: { url: string | null; titulo: string | null; setor_id: string | null }[] | null }
   : { data: null };
-const pdfLocal = [
-  ...(croquisPdf ?? []).map((c) => c.url),
-  ...(local?.croqui_referencias ?? []).map((c) => c.url).filter((u) => /\.pdf($|[?#])/i.test(u) || /drive\.google\.com\/file\//i.test(u)),
-].find(Boolean) ?? null;
+// Todos os PDFs (um local pode ter um PDF por setor). Sem repetir o mesmo link.
+// Nome curto pro menu: "Croqui Pedras Brancas (set/2026), PDF no ..." vira "Pedras Brancas".
+const nomeCurtoPdf = (texto: string | null | undefined) =>
+  (texto ?? '').replace(/^croqui\s+(d[eoa]s?\s+)?/i, '').split(/\s*[(,]/)[0].trim();
+const ehPdf = (u: string) => /\.pdf($|[?#])/i.test(u) || /drive\.google\.com\/file\//i.test(u);
+const pdfsLocal: { url: string; nome: string }[] = [];
+for (const c of croquisPdf ?? []) {
+  if (!c.url) continue;
+  const setor = (setores ?? []).find((s) => s.id === c.setor_id);
+  pdfsLocal.push({ url: c.url, nome: nomeCurtoPdf(c.titulo) || setor?.nome || 'Croqui' });
+}
+for (const c of local?.croqui_referencias ?? []) {
+  if (!c.url || !ehPdf(c.url)) continue;
+  pdfsLocal.push({ url: c.url, nome: nomeCurtoPdf(c.label) || 'Croqui' });
+}
+const pdfsUnicos = pdfsLocal.filter((p, i) => pdfsLocal.findIndex((q) => q.url === p.url) === i);
+const pdfLocal = pdfsUnicos[0]?.url ?? null;
 
 // Croqui online (site externo). Quem tiver principal: true em croqui_referencias tem prioridade.
 // Sem PDF, o botão do topo usa o link marcado como principal ou, se não tiver, o primeiro link de croqui.
@@ -240,8 +253,18 @@ const jsonLdLocal = local
             title="Guardar este local e os setores no celular, pra abrir sem internet"
             hidden
           >⤓ Salvar offline</button>
-          {pdfLocal && (
-            <a href={pdfLocal} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo em PDF">📄 Croqui em PDF</a>
+          {pdfsUnicos.length === 1 && (
+            <a href={pdfsUnicos[0].url} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo em PDF">📄 Croqui em PDF</a>
+          )}
+          {pdfsUnicos.length > 1 && (
+            <details class="menu-pdf">
+              <summary class="botao-compartilhar botao-pdf" title="Escolher o croqui em PDF de cada setor">📄 Croquis em PDF ({pdfsUnicos.length}) ▾</summary>
+              <ul class="menu-pdf__lista">
+                {pdfsUnicos.map((p) => (
+                  <li><a href={p.url} target="_blank" rel="noopener">{p.nome}</a></li>
+                ))}
+              </ul>
+            </details>
           )}
           {croquiOnline && (
             <a href={croquiOnline} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo no site de quem o mantém">📄 Croqui online</a>
@@ -849,6 +872,20 @@ const jsonLdLocal = local
   .local-detalhe__descricao { margin-top: 12px; }
   .botao-compartilhar.botao-pdf { background: var(--laranja); border-color: var(--laranja); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; }
   .botao-compartilhar.botao-pdf:hover { color: var(--branco); }
+  .menu-pdf { position: relative; flex: 0 0 auto; }
+  .menu-pdf > summary { list-style: none; cursor: pointer; }
+  .menu-pdf > summary::-webkit-details-marker { display: none; }
+  .menu-pdf__lista {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 20;
+    margin: 0; padding: 6px 0; list-style: none; min-width: 220px;
+    background: var(--branco); border: 1px solid rgba(42,31,22,0.15);
+    border-radius: 12px; box-shadow: 0 6px 18px rgba(42,31,22,0.15);
+  }
+  .menu-pdf__lista a {
+    display: block; padding: 8px 14px; color: var(--marrom);
+    text-decoration: none; font-size: 0.95rem;
+  }
+  .menu-pdf__lista a:hover { background: var(--creme-claro); color: var(--laranja); }
   .botao-compartilhar {
     flex: 0 0 auto;
     border-radius: 30px;
