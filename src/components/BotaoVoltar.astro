@@ -1,0 +1,85 @@
+---
+// src/components/BotaoVoltar.astro
+//
+// Botão flutuante de VOLTAR (círculo laranja com seta), no canto inferior
+// ESQUERDO — o lado oposto ao botão do Instagram. Só aparece no celular/tablet
+// (telas até 768px): no computador o navegador já tem o voltar à vista.
+// É o único jeito de voltar quando o site está instalado como app (sem barra
+// do navegador). Incluído no Layout.astro em todas as páginas, menos na Home.
+//
+// Pra onde vai:
+// - se a pessoa veio de outra página do site → volta pra ela pelo histórico
+//   (mantém filtros e a posição na lista);
+// - se chegou de fora (Google, WhatsApp, Instagram...) → vai pra seção de cima
+//   (/crux/tecnicas → /crux, /rotas/local/setor → /rotas/local, /sobre → Home).
+// Padronizado em 06/12/2026.
+
+const caminho = Astro.url.pathname.replace(/\/+$/, '');
+const partes = caminho.split('/').filter(Boolean);
+const destino = partes.length > 1 ? '/' + partes.slice(0, -1).join('/') : '/';
+---
+
+<a class="botao-voltar" href={destino} aria-label="Voltar">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M19 12H5" />
+    <path d="M11 6l-6 6 6 6" />
+  </svg>
+</a>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('.botao-voltar').forEach((botao) => {
+    botao.addEventListener('click', (e) => {
+      try {
+        const de = new URL(document.referrer);
+        const veioDoSite = de.origin === location.origin && de.pathname !== location.pathname;
+        if (veioDoSite && history.length > 1) {
+          e.preventDefault();
+          history.back();
+        }
+      } catch { /* sem referrer: segue o link pra seção de cima */ }
+    });
+  });
+</script>
+
+<style>
+  .botao-voltar {
+    display: none; /* só aparece no celular/tablet (abaixo) */
+  }
+
+  @media (max-width: 768px) {
+    .botao-voltar {
+      position: fixed;
+      left: 12px;
+      bottom: 10px; /* centro alinhado com a bolinha do Instagram */
+      z-index: 990; /* abaixo dos pop-ups, vídeos e do aviso de instalar */
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--laranja);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(42, 31, 22, 0.28);
+      transition: transform 0.15s ease, background 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .botao-voltar:hover,
+    .botao-voltar:active {
+      background: var(--amarelo);
+      text-decoration: none;
+      transform: translateY(-2px);
+    }
+    .botao-voltar svg { width: 22px; height: 22px; }
+
+    /* tablet: o do Instagram ainda é a pílula maior, a 22px da borda */
+    @media (min-width: 521px) {
+      .botao-voltar { left: 22px; bottom: 22px; width: 48px; height: 48px; }
+    }
+
+    /* quando aparece o aviso "instalar o app" embaixo, o botão sobe junto */
+    :global(body.com-banner-instalar) .botao-voltar {
+      bottom: calc(var(--altura-banner-instalar, 80px) + 12px);
+    }
+  }
+</style>
