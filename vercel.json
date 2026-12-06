@@ -9,6 +9,16 @@
       "source": "/guias/",
       "destination": "/cursos/",
       "permanent": true
+    },
+    {
+      "source": "/escalada101/tipos-de-rocha",
+      "destination": "/crux/tipos-de-rocha/",
+      "permanent": true
+    },
+    {
+      "source": "/escalada101/tipos-de-rocha/",
+      "destination": "/crux/tipos-de-rocha/",
+      "permanent": true
     }
   ],
   "headers": [
