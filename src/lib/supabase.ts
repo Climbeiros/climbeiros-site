@@ -58,6 +58,9 @@ export type Local = {
   pagina_completa?: boolean | null;
   // Regras e boas práticas do local (seção "Antes de escalar", que abre e fecha).
   boas_praticas?: { itens: string[]; fonte?: string | null } | null;
+  // Instagram da comunidade local (quem posta croqui novo, estadia, avisos de acesso).
+  // Ex.: "@piraiescalada". Quando preenchido, vira um botão no topo da página do local.
+  instagram?: string | null;
   // Mapa aéreo com a área de cada setor clicável (pontos: largura da imagem = 1000).
   mapa_setores?: {
     imagem_url: string;
