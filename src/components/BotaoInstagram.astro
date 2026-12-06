@@ -52,8 +52,20 @@
   .botao-ig:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 22px rgba(42, 31, 22, 0.34);
-    background: var(--laranja);
   }
+  /* ao passar o mouse, o fundo vira o degradê do Instagram (aparece suavemente) */
+  .botao-ig::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: -1;
+  }
+  .botao-ig:hover::before,
+  .botao-ig:focus-visible::before { opacity: 1; }
   .botao-ig svg { width: 18px; height: 18px; flex-shrink: 0; }
   /* "@climbeiros" é minúsculo e o @ desce abaixo da linha, então o texto
      parecia mais baixo que o ícone; sobe um pouquinho pra ficar centralizado */
