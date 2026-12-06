@@ -62,7 +62,7 @@ const jsonLdArtigo = artigo
       <div class="artigo-largo" set:html={artigo.conteudo} />
       {!/href=["']\/crux\/?["']/.test(artigo.conteudo || '') && (
         <div class="container" style="padding-bottom:3rem;">
-          <a href="/crux" class="botao" data-voltar>Voltar pro Crux</a>
+          <p class="voltar-rodape"><a href="/crux" class="link-voltar" data-voltar>← Voltar pro Crux</a></p>
         </div>
       )}
       <!-- POP-UP DE VÍDEO: abre ao clicar num card de modalidade com data-video -->
@@ -77,7 +77,7 @@ const jsonLdArtigo = artigo
   ) : (
     <div class="container secao">
       <h1>Artigo não encontrado</h1>
-      <a href="/crux">Voltar para o Crux</a>
+      <p class="voltar-rodape"><a href="/crux" class="link-voltar" data-voltar>← Voltar pro Crux</a></p>
     </div>
   )}
 </Layout>
