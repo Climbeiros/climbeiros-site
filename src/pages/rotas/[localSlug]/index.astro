@@ -281,14 +281,32 @@ const jsonLdLocal = local
             <a href={croquiOnline} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo no site de quem o mantém">📄 Croqui online</a>
           )}
           {instagramLocal && (
-            <a
-              href={instagramLocal}
-              target="_blank"
-              rel="noopener"
-              class="botao-compartilhar botao-instagram"
-              title="Instagram da comunidade local: croquis novos, estadia e avisos de acesso"
-              aria-label={`Instagram da comunidade de escalada de ${local.nome} (@${instagramUsuario})`}
-            >📷 @{instagramUsuario}</a>
+            <span class="ig-local">
+              <a
+                href={instagramLocal}
+                target="_blank"
+                rel="noopener"
+                class="botao-compartilhar botao-instagram"
+                aria-describedby="ig-local-dica"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+                </svg>
+                @{instagramUsuario}
+              </a>
+              <span class="ig-local__dica" role="tooltip" id="ig-local-dica">
+                <strong>Comunidade local</strong>
+                Perfil de quem cuida da escalada em {local.nome}. Lá saem primeiro:
+                <ul>
+                  <li>croquis novos e vias abertas</li>
+                  <li>estadia e camping</li>
+                  <li>avisos de acesso e taxas</li>
+                  <li>eventos da comunidade</li>
+                </ul>
+              </span>
+            </span>
           )}
           </div>
         </div>
@@ -910,8 +928,36 @@ const jsonLdLocal = local
   .local-detalhe__descricao { margin-top: 12px; }
   .botao-compartilhar.botao-pdf { background: var(--laranja); border-color: var(--laranja); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; }
   .botao-compartilhar.botao-pdf:hover { color: var(--branco); }
-  .botao-compartilhar.botao-instagram { background: var(--verde); border-color: var(--verde); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; text-transform: none; }
-  .botao-compartilhar.botao-instagram:hover { color: var(--branco); }
+  /* Botão do Instagram da comunidade local: cores do Instagram + explicação ao passar o mouse */
+  .ig-local { position: relative; display: inline-flex; flex: 0 0 auto; }
+  .botao-compartilhar.botao-instagram {
+    background: linear-gradient(45deg, #f58529 0%, #dd2a7b 45%, #8134af 75%, #515bd4 100%);
+    border-color: transparent; color: #fff; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 7px; text-transform: none;
+  }
+  .botao-compartilhar.botao-instagram:hover { color: #fff; filter: brightness(1.06); }
+  .botao-instagram svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .ig-local__dica {
+    position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: 270px;
+    background: var(--marrom); color: var(--branco); border-radius: 12px; padding: 12px 14px;
+    font-size: 0.85rem; line-height: 1.45; box-shadow: 0 8px 22px rgba(42,31,22,0.25);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+    pointer-events: none;
+  }
+  .ig-local__dica::before {
+    content: ""; position: absolute; top: -6px; right: 28px; width: 12px; height: 12px;
+    background: var(--marrom); transform: rotate(45deg);
+  }
+  .ig-local__dica strong {
+    display: block; font-family: var(--fonte-display); text-transform: uppercase;
+    letter-spacing: 0.04em; font-weight: 500; margin-bottom: 4px; color: var(--creme);
+  }
+  .ig-local__dica ul { margin: 6px 0 0; padding-left: 18px; }
+  .ig-local:hover .ig-local__dica, .ig-local:focus-within .ig-local__dica { opacity: 1; visibility: visible; transform: none; }
+  /* no celular não tem "passar o mouse": o toque vai direto pro perfil, sem balão */
+  @media (hover: none) { .ig-local__dica { display: none; } }
+  @media (max-width: 520px) { .ig-local__dica { right: auto; left: 0; } .ig-local__dica::before { right: auto; left: 28px; } }
   .acessos { display: grid; gap: 14px; margin-top: 14px; }
   @media (min-width: 720px) { .acessos { grid-template-columns: 1fr 1fr; } }
   .acesso { background: var(--creme-claro); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
