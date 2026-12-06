@@ -2,6 +2,323 @@
 import Layout from '../../layouts/Layout.astro';
 import { supabase } from '../../lib/supabase';
 import type { Artigo } from '../../lib/supabase';
+export async function getStaticPaths() {
+  const { data: artigos } = await supabase
+    .from('artigos')
+    .select('slug')
+    .eq('categoria', 'crux') as { data: { slug: string }[] | null };
+  return (artigos ?? []).map((a) => ({ params: { slug: a.slug } }));
+}
+const { slug } = Astro.params;
+const { data: artigo } = await supabase
+  .from('artigos')
+  .select('*')
+  .eq('slug', slug)
+  .eq('categoria', 'crux')
+  .single() as { data: Artigo | null };
+// --- Dados estruturados do artigo pro Google e IAs (ver Layout.astro) ---
+const jsonLdArtigo = artigo
+  ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: artigo.titulo,
+        ...(artigo.resumo ? { description: artigo.resumo } : {}),
+        ...(artigo.imagem_capa_url ? { image: artigo.imagem_capa_url } : {}),
+        ...(artigo.publicado_em ? { datePublished: artigo.publicado_em } : {}),
+        inLanguage: 'pt-BR',
+        author: artigo.autor
+          ? { '@type': 'Person', name: artigo.autor }
+          : { '@type': 'Organization', name: 'Climbeiros', url: 'https://www.climbeiros.com.br/' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Climbeiros',
+          logo: { '@type': 'ImageObject', url: 'https://www.climbeiros.com.br/logo.png' },
+        },
+        mainEntityOfPage: new URL(`/crux/${artigo.slug}/`, Astro.site).href,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Crux', item: new URL('/crux/', Astro.site).href },
+          { '@type': 'ListItem', position: 2, name: artigo.titulo, item: new URL(`/crux/${artigo.slug}/`, Astro.site).href },
+        ],
+      },
+    ]
+  : undefined;
+---
+<Layout titulo={artigo?.titulo || 'Crux'} descricao={artigo?.resumo || undefined} imagem={artigo?.imagem_capa_url || undefined} tipo="article" jsonLd={jsonLdArtigo}>
+  {artigo ? (
+    <>
+      <section class="pagina-hero">
+        <div class="pagina-hero__contorno" aria-hidden="true"></div>
+        <div class="container pagina-hero__conteudo">
+          <a href="/crux" class="eyebrow">Crux</a>
+          <h1>{artigo.titulo}</h1>
+          {artigo.resumo && <p class="lead">{artigo.resumo}</p>}
+        </div>
+      </section>
+      <div class="artigo-largo" set:html={artigo.conteudo} />
+      {!/href=["']\/crux\/?["']/.test(artigo.conteudo || '') && (
+        <div class="container" style="padding-bottom:3rem;">
+          <a href="/crux" class="botao" data-voltar>Voltar pro Crux</a>
+        </div>
+      )}
+      <!-- POP-UP DE VÍDEO: abre ao clicar num card de modalidade com data-video -->
+      <div class="video-lightbox" id="video-lightbox" hidden>
+        <button type="button" class="video-lightbox__fechar" id="video-lightbox-fechar" aria-label="Fechar vídeo">&times;</button>
+        <div class="video-lightbox__caixa">
+          <div class="video-lightbox__moldura" id="video-lightbox-moldura"></div>
+          <div class="video-lightbox__seletor" id="video-lightbox-seletor"></div>
+        </div>
+      </div>
+    </>
+  ) : (
+    <div class="container secao">
+      <h1>Artigo não encontrado</h1>
+      <a href="/crux">Voltar para o Crux</a>
+    </div>
+  )}
+</Layout>
+<script>
+  // Se a pessoa chegou aqui vindo de outra parte do site (ex.: de uma página
+  // de local em Rotas), o "Voltar pro Crux" vira "Voltar pros locais" e volta
+  // pra página de onde ela veio. Mesmo esquema do Escalada 101 (06/12/2026).
+  // Artigos do Crux vindos do banco usam o mesmo layout largo do Escalada 101.
+  try {
+    const de = new URL(document.referrer);
+    const outraSecao = de.origin === location.origin && !de.pathname.startsWith('/crux') && de.pathname !== location.pathname;
+    if (outraSecao) {
+      const nomes: Record<string, string> = { escalada101: 'Voltar pra Escalada 101', rotas: 'Voltar pros locais', beta: 'Voltar pro Beta', cursos: 'Voltar pros guias', academias: 'Voltar pras academias' };
+      const secao = de.pathname.split('/').filter(Boolean)[0] || '';
+      const rotulo = nomes[secao] || 'Voltar';
+      document.querySelectorAll<HTMLAnchorElement>('a[href="/crux"], a[href="/crux/"]').forEach((a) => {
+        if (!/voltar/i.test(a.textContent || '')) return;
+        a.href = de.pathname + de.search;
+        a.textContent = '← ' + rotulo;
+        a.setAttribute('data-voltar', '');
+      });
+    }
+  } catch { /* sem referrer: mantém o voltar normal */ }
+</script>
+<script>
+  // Clique num card de modalidade (.tipo-card com atributo data-video) abre
+  // o vídeo dessa modalidade num pop-up por cima da página. Os cards vêm do
+  // conteúdo do artigo (Supabase, via set:html), então o clique é ligado
+  // depois que a página carrega, varrendo tudo que tiver [data-video].
+  //
+  // O valor de data-video aceita:
+  //  - um link/ID do YouTube (toca num player embutido do YouTube)
+  //  - um link direto de arquivo de vídeo, por exemplo um .mp4 hospedado
+  //    no Supabase Storage (toca num player de vídeo comum, com controles)
+  //  - VÁRIOS vídeos pra mesma modalidade: é só separar os links por uma
+  //    barra vertical "|" dentro do mesmo data-video, ex:
+  //    data-video="link-um.mp4|link-dois.mp4"
+  //    Nesse caso aparecem botõezinhos "Vídeo 1", "Vídeo 2"... pra escolher.
+  const lightbox = document.getElementById('video-lightbox');
+  const moldura = document.getElementById('video-lightbox-moldura');
+  const seletor = document.getElementById('video-lightbox-seletor');
+  const btnFechar = document.getElementById('video-lightbox-fechar');
+  function extrairIdYoutube(valor) {
+    if (!valor) return null;
+    const v = valor.trim();
+    if (!v) return null;
+    // Já é só o ID (11 caracteres)
+    if (/^[\w-]{11}$/.test(v)) return v;
+    try {
+      const url = new URL(v);
+      if (url.hostname.includes('youtu.be')) return url.pathname.slice(1);
+      if (url.pathname.startsWith('/embed/')) return url.pathname.split('/embed/')[1];
+      if (url.searchParams.get('v')) return url.searchParams.get('v');
+    } catch (e) {
+      // não é uma URL válida — ignora
+    }
+    return null;
+  }
+  function htmlDoPlayer(valor, titulo) {
+    const idYoutube = extrairIdYoutube(valor);
+    if (idYoutube) {
+      // Link do YouTube -> player embutido do YouTube
+      return `<iframe src="https://www.youtube-nocookie.com/embed/${idYoutube}?autoplay=1" title="${titulo || 'Vídeo'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    }
+    // Não é YouTube -> trata como arquivo de vídeo direto (ex.: .mp4 do
+    // Supabase Storage) e toca num player normal
+    return `<video controls autoplay playsinline src="${valor}">Seu navegador não consegue reproduzir este vídeo.</video>`;
+  }
+  function abrirVideo(valor, titulo) {
+    if (!lightbox || !moldura) return;
+    const lista = (valor || '').split('|').map((v) => v.trim()).filter(Boolean);
+    if (seletor) seletor.innerHTML = '';
+    if (lista.length === 0) {
+      moldura.innerHTML = `<p class="video-lightbox__em-breve">Vídeo dessa modalidade em breve! 🎥</p>`;
+    } else {
+      moldura.innerHTML = htmlDoPlayer(lista[0], titulo);
+      if (lista.length > 1 && seletor) {
+        lista.forEach((v, i) => {
+          const botao = document.createElement('button');
+          botao.type = 'button';
+          botao.className = 'video-lightbox__opcao';
+          botao.textContent = `Vídeo ${i + 1}`;
+          if (i === 0) botao.classList.add('ativo');
+          botao.addEventListener('click', () => {
+            moldura.innerHTML = htmlDoPlayer(v, titulo);
+            seletor.querySelectorAll('.video-lightbox__opcao').forEach((b) => b.classList.remove('ativo'));
+            botao.classList.add('ativo');
+          });
+          seletor.appendChild(botao);
+        });
+      }
+    }
+    lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function fecharVideo() {
+    if (!lightbox || !moldura) return;
+    lightbox.hidden = true;
+    moldura.innerHTML = ''; // para o vídeo ao fechar
+    if (seletor) seletor.innerHTML = '';
+    document.body.style.overflow = '';
+  }
+  document.querySelectorAll('.tipo-card[data-video]').forEach((card) => {
+    card.classList.add('tipo-card--clicavel');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+    const titulo = card.querySelector('h3')?.textContent || 'vídeo';
+    card.setAttribute('aria-label', `Ver vídeo de ${titulo}`);
+    const abre = () => abrirVideo(card.getAttribute('data-video'), titulo);
+    card.addEventListener('click', abre);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        abre();
+      }
+    });
+  });
+  btnFechar?.addEventListener('click', fecharVideo);
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) fecharVideo();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') fecharVideo();
+  });
+</script>
+<style>
+  .artigo-largo :global(section.secao) { padding: 56px 0; }
+  .artigo-largo :global(section.secao:first-child) { padding-top: 48px; }
+  /* Cards de modalidade clicáveis (abrem vídeo) */
+  .artigo-largo :global(.tipo-card--clicavel) {
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .artigo-largo :global(.tipo-card--clicavel:hover),
+  .artigo-largo :global(.tipo-card--clicavel:focus-visible) {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px -14px rgba(42,31,22,.35);
+    outline: none;
+  }
+  .artigo-largo :global(.tipo-card--clicavel:focus-visible) {
+    outline: 2px solid var(--amarelo);
+    outline-offset: 2px;
+  }
+  .artigo-largo :global(.tipo-card--clicavel .tipo-card__topo h3::after) {
+    content: "▶";
+    display: inline-block;
+    margin-left: 8px;
+    font-size: .7em;
+    color: var(--laranja);
+    vertical-align: middle;
+  }
+  /* Pop-up do vídeo */
+  .video-lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 15, 10, .88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 999;
+  }
+  .video-lightbox[hidden] { display: none; }
+  .video-lightbox__caixa { width: 100%; max-width: 860px; }
+  .video-lightbox__moldura {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px -20px rgba(0,0,0,.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .video-lightbox__moldura iframe,
+  .video-lightbox__moldura video {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    background: #000;
+    object-fit: contain;
+  }
+  .video-lightbox__em-breve {
+    color: var(--creme-claro);
+    font-family: var(--fonte-display);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    text-align: center;
+    padding: 0 24px;
+    margin: 0;
+  }
+  /* Botões pra trocar entre vários vídeos da mesma modalidade */
+  .video-lightbox__seletor {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .video-lightbox__opcao {
+    font-family: var(--fonte-display);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-size: .78rem;
+    color: var(--creme-claro);
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px;
+    padding: 6px 16px;
+    cursor: pointer;
+  }
+  .video-lightbox__opcao:hover,
+  .video-lightbox__opcao:focus-visible {
+    border-color: var(--amarelo);
+    color: var(--amarelo);
+  }
+  .video-lightbox__opcao.ativo {
+    background: var(--amarelo);
+    border-color: var(--amarelo);
+    color: var(--marrom);
+  }
+  .video-lightbox__fechar {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    background: none;
+    border: none;
+    color: var(--creme-claro);
+    font-size: 2.4rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 8px 12px;
+    z-index: 2;
+  }
+  .video-lightbox__fechar:hover,
+  .video-lightbox__fechar:focus-visible { color: var(--amarelo); }
+</style>
+---
+import Layout from '../../layouts/Layout.astro';
+import { supabase } from '../../lib/supabase';
+import type { Artigo } from '../../lib/supabase';
 
 export async function getStaticPaths() {
   const { data: artigos } = await supabase
