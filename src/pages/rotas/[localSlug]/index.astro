@@ -124,6 +124,13 @@ function resumoDoSetor(setorId: string) {
 }
 const resumoLocal = resumoVias(rotasDoLocal);
 const navegacao = local ? linksNavegacao(local.latitude, local.longitude) : null;
+// Locais com mais de uma entrada (ex.: Piraí do Sul): cada acesso tem seu texto
+// e seus próprios botões de Google Maps e Waze. Vem da coluna locais.acessos.
+type Acesso = { nome: string; setores?: string | null; texto?: string | null; latitude: number | null; longitude: number | null };
+const acessos = (((local as unknown as { acessos?: Acesso[] | null })?.acessos) ?? [])
+  .map((a) => ({ ...a, links: linksNavegacao(a.latitude, a.longitude) }))
+  .filter((a) => a.nome);
+const comoChegarParagrafos = (local?.como_chegar ?? '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
 
 // Hospedagens, guias e avaliações são vinculados ao Local (não mais ao setor
 // específico), já que uma hospedagem/guia costuma atender o lugar inteiro.
@@ -398,11 +405,28 @@ const jsonLdLocal = local
           </div>
         )}
 
-        {(local.como_chegar || navegacao) && (
+        {(local.como_chegar || navegacao || acessos.length > 0) && (
           <div class="bloco">
             <h2>Como chegar</h2>
-            {local.como_chegar && <p>{local.como_chegar}</p>}
-            {navegacao && (
+            {comoChegarParagrafos.map((t) => <p>{t}</p>)}
+            {acessos.length > 0 && (
+              <div class="acessos">
+                {acessos.map((a) => (
+                  <div class="acesso">
+                    <h3 class="acesso__nome">{a.nome}</h3>
+                    {a.setores && <p class="acesso__setores">Setores: {a.setores}</p>}
+                    {a.texto && <p>{a.texto}</p>}
+                    {a.links && (
+                      <div class="navegacao">
+                        <a href={a.links.google} target="_blank" rel="noopener" class="botao botao--pequeno">📍 Google Maps</a>
+                        <a href={a.links.waze} target="_blank" rel="noopener" class="botao botao--pequeno botao--secundario">🚗 Waze</a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {acessos.length === 0 && navegacao && (
               <div class="navegacao">
                 <a href={navegacao.google} target="_blank" rel="noopener" class="botao botao--pequeno">📍 Abrir no Google Maps</a>
                 <a href={navegacao.waze} target="_blank" rel="noopener" class="botao botao--pequeno botao--secundario">🚗 Abrir no Waze</a>
@@ -872,6 +896,13 @@ const jsonLdLocal = local
   .local-detalhe__descricao { margin-top: 12px; }
   .botao-compartilhar.botao-pdf { background: var(--laranja); border-color: var(--laranja); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; }
   .botao-compartilhar.botao-pdf:hover { color: var(--branco); }
+  .acessos { display: grid; gap: 14px; margin-top: 14px; }
+  @media (min-width: 720px) { .acessos { grid-template-columns: 1fr 1fr; } }
+  .acesso { background: var(--creme-claro); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .acesso p { margin: 0; }
+  .acesso__nome { margin: 0; font-size: 1.1rem; }
+  .acesso__setores { font-weight: 600; color: var(--verde-escuro); }
+  .acesso .navegacao { margin-top: auto; padding-top: 6px; }
   .menu-pdf { position: relative; flex: 0 0 auto; }
   .menu-pdf > summary { list-style: none; cursor: pointer; }
   .menu-pdf > summary::-webkit-details-marker { display: none; }
