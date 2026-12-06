@@ -155,9 +155,14 @@ const { pagina } = Astro.props;
     color: #fff;
     border: none;
     border-radius: 999px;
-    padding: 14px 20px 14px 16px;
+    padding: 10px 14px;
+    /* largura fixa, igual nos dois botões flutuantes (Instagram e Feedback),
+       pra eles ficarem do mesmo tamanho quando aparecem empilhados */
+    width: 128px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     font-family: var(--fonte-display);
     text-transform: uppercase;
@@ -174,7 +179,7 @@ const { pagina } = Astro.props;
   @media (max-width: 520px) {
     .botao-fb span.texto-botao { display: none; }
     /* menor e mais no cantinho, pra cobrir menos os botões da página */
-    .botao-fb { padding: 11px; border-radius: 50%; right: 12px; bottom: 12px; opacity: 0.92; }
+    .botao-fb { width: auto; padding: 11px; border-radius: 50%; right: 12px; bottom: 12px; opacity: 0.92; }
   }
 
   .fb-overlay {
