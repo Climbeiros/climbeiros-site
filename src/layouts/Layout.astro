@@ -3,6 +3,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import InstalarApp from '../components/InstalarApp.astro';
 import BotaoInstagram from '../components/BotaoInstagram.astro';
+import BotaoVoltar from '../components/BotaoVoltar.astro';
 import Analytics from '@vercel/analytics/astro';
 import '../styles/global.css';
 
@@ -39,6 +40,9 @@ const canonical = new URL(caminho, site).href;
 
 // A imagem de compartilhamento precisa de endereço completo (com https://).
 const imagemAbsoluta = new URL(imagem || '/og-climbeiros.jpg', site).href;
+// Botão flutuante de voltar (celular): em todas as páginas, menos Home, offline e editor.
+const mostrarVoltar = !['/', '/offline/', '/editor/'].includes(caminho);
+
 const tituloCompleto = tituloPersonalizado ?? `${titulo} · Climbeiros`;
 
 // Dados estruturados do site como um todo: só na home, que é onde o Google
@@ -110,6 +114,7 @@ const jsonLdTexto = todosBlocos.length
     </main>
     <Footer />
     <BotaoInstagram />
+    {mostrarVoltar && <BotaoVoltar />}
     <script is:inline>
       // Liga o modo app/offline (arquivo /sw.js). Navegadores antigos só ignoram.
       if ('serviceWorker' in navigator) {
