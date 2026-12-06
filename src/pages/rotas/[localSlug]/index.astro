@@ -9,7 +9,7 @@
 // linha visível aqui (RLS filtra processado=true e rejeitado=false). Site
 // estático: depois de aprovar, é preciso um novo deploy na Vercel pra aparecer
 // aqui (o painel já dispara isso sozinho).
-import { linkInstagram, linkWhatsApp, linkWhatsAppComMensagem, mensagemGuia } from "../../../lib/contatos";
+import { linkInstagram, usuarioInstagram, linkWhatsApp, linkWhatsAppComMensagem, mensagemGuia } from "../../../lib/contatos";
 import Layout from '../../../layouts/Layout.astro';
 import { supabase, mesAno } from '../../../lib/supabase';
 import type {
@@ -82,6 +82,10 @@ const pdfLocal = pdfsUnicos[0]?.url ?? null;
 // Croqui online (site externo). Quem tiver principal: true em croqui_referencias tem prioridade.
 // Sem PDF, o botão do topo usa o link marcado como principal ou, se não tiver, o primeiro link de croqui.
 const croquiOnline = pdfLocal ? null : (((local?.croqui_referencias ?? []).find((c) => c.principal) ?? (local?.croqui_referencias ?? [])[0])?.url ?? null);
+
+// Instagram da comunidade local (coluna locais.instagram), pro botão no topo.
+const instagramLocal = linkInstagram(local?.instagram);
+const instagramUsuario = usuarioInstagram(local?.instagram);
 
 // Mapa dos setores (imagem aérea com cada setor clicável), quando o local tiver.
 const nomeCurto = (nome: string) => nomeSetorCurto(nome, local?.nome);
@@ -275,6 +279,16 @@ const jsonLdLocal = local
           )}
           {croquiOnline && (
             <a href={croquiOnline} target="_blank" rel="noopener" class="botao-compartilhar botao-pdf" title="Abrir o croqui completo no site de quem o mantém">📄 Croqui online</a>
+          )}
+          {instagramLocal && (
+            <a
+              href={instagramLocal}
+              target="_blank"
+              rel="noopener"
+              class="botao-compartilhar botao-instagram"
+              title="Instagram da comunidade local: croquis novos, estadia e avisos de acesso"
+              aria-label={`Instagram da comunidade de escalada de ${local.nome} (@${instagramUsuario})`}
+            >📷 @{instagramUsuario}</a>
           )}
           </div>
         </div>
@@ -896,6 +910,8 @@ const jsonLdLocal = local
   .local-detalhe__descricao { margin-top: 12px; }
   .botao-compartilhar.botao-pdf { background: var(--laranja); border-color: var(--laranja); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; }
   .botao-compartilhar.botao-pdf:hover { color: var(--branco); }
+  .botao-compartilhar.botao-instagram { background: var(--verde); border-color: var(--verde); color: var(--branco); text-decoration: none; display: inline-flex; align-items: center; text-transform: none; }
+  .botao-compartilhar.botao-instagram:hover { color: var(--branco); }
   .acessos { display: grid; gap: 14px; margin-top: 14px; }
   @media (min-width: 720px) { .acessos { grid-template-columns: 1fr 1fr; } }
   .acesso { background: var(--creme-claro); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
