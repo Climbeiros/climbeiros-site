@@ -357,6 +357,8 @@ function ladosDoLocal(localId: string) {
           (l.selo ? `<br/><em>${esc(l.selo)}</em>` : '') +
           `<br/><a href="${link}">Ver local →</a>`
         );
+        // ao passar o mouse no pino, aparece o nome do lugar numa etiqueta
+        marker.bindTooltip(esc(l.nome), { direction: 'top', offset: [0, -36], className: 'etiqueta-pino' });
         marcadores[l.id] = marker;
         bounds.push([l.latitude, l.longitude]);
       });
@@ -367,6 +369,17 @@ function ladosDoLocal(localId: string) {
 
 <style is:global>
   @import 'leaflet/dist/leaflet.css';
+
+  /* etiqueta com o nome do lugar ao passar o mouse no pino do mapa */
+  .leaflet-tooltip.etiqueta-pino {
+    font-family: var(--fonte-display);
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    color: var(--marrom);
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
 </style>
 
 <style>
