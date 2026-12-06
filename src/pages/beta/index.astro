@@ -15,6 +15,17 @@ import Layout from '../../layouts/Layout.astro';
   </section>
   <section class="secao">
     <div class="container">
+      <a href="/beta/seguranca" class="beta-seg">
+        <span class="beta-seg__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#f0e2b2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <span class="beta-seg__texto">
+          <span class="beta-seg__eyebrow">Pra todo mundo · antes de subir</span>
+          <span class="beta-seg__titulo">Segurança: <span>o básico que salva</span></span>
+          <span class="beta-seg__desc">Checagem dupla, comandos e o que muda do ginásio pra rocha.</span>
+        </span>
+        <span class="beta-seg__cta">Tá seguro? →</span>
+      </a>
       <div class="grade grade--2 beta-grade">
         <a href="/escalada101" class="beta-card">
           <span class="eyebrow">Pra quem tá começando</span>
@@ -57,4 +68,62 @@ import Layout from '../../layouts/Layout.astro';
     color: var(--laranja);
   }
   .beta-card--crux .beta-card__seta { color: var(--verde-escuro); }
+
+  /* Quadro de segurança (acima dos dois cartões) */
+  .beta-seg {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    max-width: 980px;
+    margin: 0 auto 28px;
+    background: var(--verde-escuro);
+    color: var(--creme-claro);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+    padding: 18px 26px;
+    transition: transform 0.15s ease;
+  }
+  .beta-seg:hover { transform: translateY(-3px); text-decoration: none; }
+  .beta-seg__icone {
+    flex: 0 0 52px; height: 52px; border-radius: 50%;
+    background: var(--verde);
+    display: grid; place-items: center;
+  }
+  .beta-seg__texto { flex: 1; min-width: 0; display: block; }
+  .beta-seg__eyebrow {
+    display: block;
+    font-family: var(--fonte-display);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+    color: var(--creme);
+  }
+  .beta-seg__titulo {
+    display: block;
+    font-family: var(--fonte-display);
+    text-transform: uppercase;
+    font-size: 1.6rem;
+    line-height: 1.1;
+    margin: 2px 0 3px;
+    color: #fff;
+  }
+  .beta-seg__titulo span { color: var(--amarelo); }
+  .beta-seg__desc { display: block; font-size: 0.95rem; opacity: 0.9; }
+  .beta-seg__cta {
+    flex: 0 0 auto;
+    font-family: var(--fonte-display);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--laranja);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    .beta-seg { flex-wrap: wrap; gap: 12px 16px; padding: 18px 20px; }
+    .beta-seg__icone { flex-basis: 44px; height: 44px; }
+    .beta-seg__texto { flex-basis: calc(100% - 60px); }
+    .beta-seg__cta { width: 100%; text-align: center; }
+  }
 </style>

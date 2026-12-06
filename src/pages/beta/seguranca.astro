@@ -1,0 +1,708 @@
+---
+// Beta · Segurança básica (ginásio e rocha) — climbeiros.com.br/beta/seguranca
+// Página de código (não vem do Supabase), como equipamentos.astro.
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  titulo="Segurança básica"
+  descricao="O básico de segurança na escalada, no ginásio e na rocha: checagem dupla, comandos, quando aposentar equipamento e mitos comuns."
+>
+  <!-- ========== TOPO ========== -->
+  <section class="seg-hero">
+    <div class="container seg-hero__grade">
+      <div>
+        <p class="eyebrow">Beta · pra todo mundo que escala</p>
+        <h1 class="seg-hero__titulo">Segurança:<br /><span>o básico que salva</span></h1>
+        <p class="seg-hero__texto">
+          Escalada é segura quando a gente faz o básico, <strong>toda vez</strong>, mesmo cansado, mesmo com pressa, mesmo
+          sendo a centésima via do dia. Aqui está o que todo mundo do grupo deveria saber de cor.
+        </p>
+        <nav class="seg-atalhos" aria-label="Nesta página">
+          <a href="#regras">6 regras de ouro</a>
+          <a href="#checagem">Checagem dupla</a>
+          <a href="#lugares">Ginásio x Rocha</a>
+          <a href="#comandos">Comandos</a>
+          <a href="#equipamento">Equipamento</a>
+          <a href="#mitos">Verdade ou mito?</a>
+        </nav>
+      </div>
+
+      <!-- Ilustração: mosquetão com trava + check -->
+      <div class="seg-hero__arte" aria-hidden="true">
+        <svg viewBox="0 0 220 260" class="seg-mosquetao">
+          <rect x="40" y="20" width="140" height="220" rx="70" fill="none" stroke="var(--verde-escuro)" stroke-width="22" />
+          <rect x="40" y="20" width="140" height="220" rx="70" fill="none" stroke="var(--creme)" stroke-width="8" />
+          <rect x="162" y="95" width="36" height="70" rx="10" fill="var(--laranja)" />
+          <line x1="168" y1="112" x2="192" y2="112" stroke="var(--creme-claro)" stroke-width="4" />
+          <line x1="168" y1="124" x2="192" y2="124" stroke="var(--creme-claro)" stroke-width="4" />
+          <line x1="168" y1="136" x2="192" y2="136" stroke="var(--creme-claro)" stroke-width="4" />
+          <line x1="168" y1="148" x2="192" y2="148" stroke="var(--creme-claro)" stroke-width="4" />
+          <circle cx="110" cy="130" r="44" fill="var(--verde)" />
+          <path d="M88 131 l15 15 l30 -32" fill="none" stroke="var(--creme-claro)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <p class="seg-hero__selo">Trava fechada.<br />Nó conferido.<br />Bora.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <aside class="seg-aviso">
+      <span class="seg-aviso__icone" aria-hidden="true">!</span>
+      <p>
+        Esta página é um lembrete, <strong>não substitui um curso</strong> ou alguém experiente do seu lado. Nas primeiras vezes,
+        aprenda com instrutor ou guia: veja quem ensina em <a href="/cursos">Guias &amp; Cursos</a>.
+      </p>
+    </aside>
+  </div>
+
+  <!-- ========== RESUMO ========== -->
+  <section class="seg-secao seg-secao--resumo">
+    <div class="container">
+      <div class="seg-resumo">
+        <div>
+          <p class="eyebrow">Se esquecer o resto, lembra disto</p>
+          <h2 class="seg-h2">Resumo em 10 segundos</h2>
+        </div>
+        <ul class="seg-resumo__lista">
+          <li>✔ Checagem dupla, toda vez</li>
+          <li>✔ Nó começado é nó terminado</li>
+          <li>✔ Mão de freio nunca solta</li>
+          <li>✔ Nó na ponta da corda</li>
+          <li>✔ Capacete na rocha (os dois)</li>
+          <li>✔ Combine a descida antes de subir</li>
+          <li>✔ Na dúvida, não sobe</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <!-- ========== REGRAS DE OURO ========== -->
+  <section id="regras" class="seg-secao">
+    <div class="container">
+      <p class="eyebrow">Agora, o porquê de cada uma</p>
+      <h2 class="seg-h2">As 6 regras de ouro</h2>
+      <ol class="seg-regras">
+        <li class="seg-regra">
+          <span class="seg-regra__num">1</span>
+          <h3>Checagem dupla, toda vez</h3>
+          <p>Você confere o seu equipamento <em>e</em> o do parceiro. Sempre, mesmo com gente experiente.</p>
+        </li>
+        <li class="seg-regra">
+          <span class="seg-regra__num">2</span>
+          <h3>Começou o nó? Termina.</h3>
+          <p>Nada de parar no meio pra conversar, olhar o celular ou ajudar alguém. Nó pela metade é o erro clássico.</p>
+        </li>
+        <li class="seg-regra">
+          <span class="seg-regra__num">3</span>
+          <h3>A mão de freio nunca solta</h3>
+          <p>Quem segura mantém uma mão na corda, abaixo do aparelho, o tempo inteiro. Inclusive com Grigri.</p>
+        </li>
+        <li class="seg-regra">
+          <span class="seg-regra__num">4</span>
+          <h3>Nó na ponta da corda</h3>
+          <p>Um nó simples na ponta impede que a corda escape do freio se ela for mais curta do que vocês achavam.</p>
+        </li>
+        <li class="seg-regra">
+          <span class="seg-regra__num">5</span>
+          <h3>Combine antes, fale claro</h3>
+          <p>Como vai descer, quais comandos vão usar. Lá em cima, com vento e barulho, não é hora de improvisar.</p>
+        </li>
+        <li class="seg-regra">
+          <span class="seg-regra__num">6</span>
+          <h3>Na dúvida, não sobe</h3>
+          <p>Proteção estranha, cansaço, tempo virando, aquele mal-estar? Descer também é escalar bem.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ========== CHECAGEM DUPLA (interativa) ========== -->
+  <section id="checagem" class="seg-secao seg-secao--verde">
+    <div class="container seg-check__grade">
+      <div>
+        <p class="eyebrow seg-eyebrow-clara">Antes de cada via</p>
+        <h2 class="seg-h2 seg-h2--claro">Checagem dupla</h2>
+        <p class="seg-check__intro">
+          Leva 20 segundos. Façam juntos, olhando e tocando em cada ponto. <strong>Toque em cada item</strong> pra treinar:
+        </p>
+        <div class="seg-progresso" aria-hidden="true"><span id="seg-barra"></span></div>
+        <p class="seg-progresso__texto" id="seg-contagem" aria-live="polite">0 de 5 conferidos</p>
+      </div>
+
+      <ul class="seg-check" id="seg-check">
+        <li>
+          <button type="button" class="seg-check__item" aria-pressed="false">
+            <span class="seg-check__caixa" aria-hidden="true"></span>
+            <span>
+              <strong>Cadeirinha</strong>
+              Fivelas fechadas, fita da cintura acima do osso do quadril, nada torcido.
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="seg-check__item" aria-pressed="false">
+            <span class="seg-check__caixa" aria-hidden="true"></span>
+            <span>
+              <strong>Nó</strong>
+              Oito duplo passado nos <em>dois</em> pontos de encordamento, bem penteado, com sobra de um palmo.
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="seg-check__item" aria-pressed="false">
+            <span class="seg-check__caixa" aria-hidden="true"></span>
+            <span>
+              <strong>Freio</strong>
+              Corda passada do jeito certo no aparelho, mosquetão no anel da cadeirinha e trava fechada.
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="seg-check__item" aria-pressed="false">
+            <span class="seg-check__caixa" aria-hidden="true"></span>
+            <span>
+              <strong>Ponta da corda</strong>
+              Tem nó na ponta? A corda é longa o suficiente pra via?
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="seg-check__item" aria-pressed="false">
+            <span class="seg-check__caixa" aria-hidden="true"></span>
+            <span>
+              <strong>Combinado</strong>
+              Comandos, plano de descida e, na rocha, capacete nos dois.
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="seg-check__pronto" id="seg-pronto" hidden>
+        <strong>Tudo conferido. Bora escalar!</strong>
+        <button type="button" id="seg-zerar" class="seg-link-botao">Treinar de novo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== GINÁSIO x ROCHA (abas) ========== -->
+  <section id="lugares" class="seg-secao seg-secao--creme">
+    <div class="container">
+      <p class="eyebrow">Cada lugar tem seus cuidados</p>
+      <h2 class="seg-h2">Ginásio x Rocha</h2>
+
+      <div class="seg-abas" role="tablist" aria-label="Escolha o lugar">
+        <button type="button" role="tab" class="seg-aba" id="aba-ginasio" aria-controls="painel-ginasio" aria-selected="true">
+          <span aria-hidden="true">🏢</span> No ginásio
+        </button>
+        <button type="button" role="tab" class="seg-aba" id="aba-rocha" aria-controls="painel-rocha" aria-selected="false" tabindex="-1">
+          <span aria-hidden="true">⛰️</span> Na rocha
+        </button>
+      </div>
+
+      <!-- Ginásio -->
+      <div class="seg-painel" id="painel-ginasio" role="tabpanel" aria-labelledby="aba-ginasio">
+        <div class="seg-cartoes">
+          <article class="seg-cartao">
+            <h3>Boulder</h3>
+            <ul>
+              <li><strong>Olhe a zona de queda</strong> antes de subir. Ninguém sentado, parado ou passando embaixo.</li>
+              <li><strong>Cai de pé</strong>, joelhos dobrados, e rola pra trás. Nada de apoiar com o braço esticado.</li>
+              <li><strong>Desescale</strong> quando der, em vez de pular lá do topo.</li>
+              <li>Respeite a vez: <strong>uma pessoa por vez</strong> em vias que se cruzam.</li>
+            </ul>
+          </article>
+          <article class="seg-cartao">
+            <h3>Com corda</h3>
+            <ul>
+              <li><strong>Checagem dupla</strong> em toda via, sem exceção.</li>
+              <li>Na guiada, <strong>corda nunca atrás da perna</strong>: numa queda, ela te vira de cabeça pra baixo.</li>
+              <li><strong>Costure todas as costuras</strong>, com a corda entrando do jeito certo.</li>
+              <li>Quem segura fica <strong>perto da parede</strong>, atento, sem celular e sem folga sobrando.</li>
+              <li>Diferença de peso grande entre a dupla? <strong>Peça ajuda</strong> à equipe da academia.</li>
+            </ul>
+          </article>
+          <article class="seg-cartao">
+            <h3>Regras da casa</h3>
+            <ul>
+              <li>Faça o <strong>teste de segurança</strong> da academia antes de usar a corda.</li>
+              <li>Use o <strong>equipamento conferido</strong> pela academia ou o seu, em bom estado.</li>
+              <li>Viu algo estranho (agarra girando, costura gasta)? <strong>Avise a equipe.</strong></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+
+      <!-- Rocha -->
+      <div class="seg-painel" id="painel-rocha" role="tabpanel" aria-labelledby="aba-rocha" hidden>
+        <div class="seg-cartoes">
+          <article class="seg-cartao">
+            <h3>Antes de sair</h3>
+            <ul>
+              <li><strong>Nunca sozinho.</strong> Nas primeiras vezes, vá com guia ou com alguém experiente.</li>
+              <li><strong>Avise alguém</strong> pra onde vai e que horas volta.</li>
+              <li>Olhe a <strong>previsão do tempo</strong>: rocha molhada escorrega e raio não perdoa.</li>
+              <li>Leve <strong>água, lanterna, celular carregado</strong> e um kit de primeiros socorros.</li>
+            </ul>
+          </article>
+          <article class="seg-cartao">
+            <h3>Na base da via</h3>
+            <ul>
+              <li><strong>Capacete pra quem escala e pra quem segura.</strong> Pedra cai, equipamento cai.</li>
+              <li>Leia o <strong>croqui</strong>: grau, tamanho da via e se a corda é longa o bastante.</li>
+              <li>A corda precisa ter <strong>mais que o dobro da altura</strong> da via pra baixar a pessoa.</li>
+              <li><strong>Nó na ponta</strong> da corda. Sempre.</li>
+            </ul>
+          </article>
+          <article class="seg-cartao">
+            <h3>Na via e na descida</h3>
+            <ul>
+              <li>Chapeleta solta, ancoragem velha, rocha quebrando? <strong>Na dúvida, não usa.</strong></li>
+              <li><strong>Combine a descida antes de subir</strong>: vai ser baixado ou vai rapelar?</li>
+              <li>No rapel: <strong>nó nas pontas</strong>, backup (autoblocante) e confira tudo antes de soltar da ancoragem.</li>
+              <li>Ouviu <strong>“PEDRA!”</strong>? Cole na parede e não olhe pra cima.</li>
+            </ul>
+          </article>
+        </div>
+        <p class="seg-destaque">
+          <strong>Atenção extra no topo:</strong> muitos acidentes graves acontecem na hora de descer (montar o top, passar a
+          corda, rapelar), não na subida. É justamente quando a gente relaxa.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== COMANDOS ========== -->
+  <section id="comandos" class="seg-secao">
+    <div class="container seg-comandos__grade">
+      <div>
+        <p class="eyebrow">Fale a mesma língua</p>
+        <h2 class="seg-h2">Os comandos</h2>
+        <p>
+          Cada grupo tem suas variações. O importante é <strong>combinar antes</strong> e usar sempre as mesmas palavras. Com
+          barulho ou vento, fale o <strong>nome da pessoa antes</strong> do comando.
+        </p>
+        <div class="seg-legenda">
+          <span><i class="seg-bolinha seg-bolinha--escala"></i> Quem escala</span>
+          <span><i class="seg-bolinha seg-bolinha--segura"></i> Quem segura</span>
+        </div>
+      </div>
+
+      <ol class="seg-chat">
+        <li class="seg-msg seg-msg--escala"><b>“Tá seguro?”</b><small>antes de sair do chão</small></li>
+        <li class="seg-msg seg-msg--segura"><b>“Seguro! Pode ir.”</b><small>só depois da checagem dupla</small></li>
+        <li class="seg-msg seg-msg--escala"><b>“Dá corda!”</b><small>preciso de folga pra costurar</small></li>
+        <li class="seg-msg seg-msg--escala"><b>“Recolhe!”</b><small>tem corda frouxa demais</small></li>
+        <li class="seg-msg seg-msg--escala"><b>“Bloqueia!”</b><small>vou descansar ou cair, trava a corda</small></li>
+        <li class="seg-msg seg-msg--segura"><b>“Bloqueado!”</b><small>pode soltar o peso</small></li>
+        <li class="seg-msg seg-msg--escala"><b>“Pode descer!”</b><small>pronto pra ser baixado</small></li>
+        <li class="seg-msg seg-msg--alerta"><b>“PEDRA!”</b><small>qualquer um grita, todo mundo se protege</small></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ========== EQUIPAMENTO ========== -->
+  <section id="equipamento" class="seg-secao seg-secao--creme">
+    <div class="container">
+      <p class="eyebrow">Equipamento também envelhece</p>
+      <h2 class="seg-h2">Hora de aposentar?</h2>
+      <p class="seg-sub">Se aparecer algum desses sinais, o equipamento sai de uso. Sem pena.</p>
+      <div class="seg-equip">
+        <article class="seg-equip__item">
+          <span class="seg-equip__icone" aria-hidden="true">🪢</span>
+          <h3>Corda</h3>
+          <p>Capa rasgada, alma aparecendo, trecho mole ou endurecido, contato com produto químico.</p>
+        </article>
+        <article class="seg-equip__item">
+          <span class="seg-equip__icone" aria-hidden="true">🧗</span>
+          <h3>Cadeirinha e fitas</h3>
+          <p>Costura desfiando, fita cortada ou desbotada demais, anel de segurador muito gasto.</p>
+        </article>
+        <article class="seg-equip__item">
+          <span class="seg-equip__icone" aria-hidden="true">🔗</span>
+          <h3>Mosquetões e freio</h3>
+          <p>Sulco fundo onde a corda passa, trava que não fecha sozinha, rebarba ou trinca. Caiu de muito alto? Aposente.</p>
+        </article>
+        <article class="seg-equip__item">
+          <span class="seg-equip__icone" aria-hidden="true">⛑️</span>
+          <h3>Capacete</h3>
+          <p>Levou pancada forte, tem trinca ou a espuma interna esfarelou.</p>
+        </article>
+      </div>
+      <p class="seg-equip__rodape">
+        Cada fabricante indica a vida útil no manual. Equipamento de segurança usado, só se você souber a história dele
+        (idade e se já segurou queda forte). Veja também <a href="/escalada101/equipamentos">Equipamentos para cada modalidade</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== VERDADE OU MITO (cartas que viram) ========== -->
+  <section id="mitos" class="seg-secao seg-secao--verde">
+    <div class="container">
+      <p class="eyebrow seg-eyebrow-clara">Teste rápido</p>
+      <h2 class="seg-h2 seg-h2--claro">Verdade ou mito?</h2>
+      <p class="seg-mitos__intro">Pense na resposta e toque na carta pra virar.</p>
+
+      <div class="seg-mitos">
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“Sei fazer o nó de olho fechado, não preciso que ninguém confira.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--mito">Mito</b>Erro de nó acontece justamente com quem faz no automático. Checagem é pra todo mundo.</span>
+        </button>
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“Boulder é baixinho, então é tranquilo.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--mito">Mito</b>Tornozelo e punho sofrem muito no boulder. Saber cair e olhar a zona de queda faz toda a diferença.</span>
+        </button>
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“Com Grigri, quem segura pode relaxar.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--mito">Mito</b>Ele ajuda a travar, mas não é automático em todo caso. Mão de freio na corda e atenção total, sempre.</span>
+        </button>
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“Na rocha, quem segura também usa capacete.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--verdade">Verdade</b>Quem está na base é quem mais recebe pedra e equipamento que cai lá de cima.</span>
+        </button>
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“A descida é mais perigosa que a subida.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--verdade">Verdade</b>Montar o top, passar a corda e rapelar concentram muitos acidentes graves. Combine tudo antes de subir.</span>
+        </button>
+        <button type="button" class="seg-carta" aria-pressed="false">
+          <span class="seg-carta__frente">“Corda atrás da perna na guiada não tem problema.”</span>
+          <span class="seg-carta__verso"><b class="seg-tag seg-tag--mito">Mito</b>Numa queda, a corda prende a perna e vira a pessoa de cabeça pra baixo. Corda sempre na frente.</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="seg-secao seg-secao--fim">
+    <div class="container">
+      <p class="seg-voltar"><a href="/beta">← Voltar pro Beta</a></p>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* ---------- Base da página ---------- */
+  .seg-secao { padding: 64px 0; }
+  .seg-secao--creme { background: var(--creme-claro); }
+  .seg-secao--verde { background: var(--verde-escuro); color: var(--creme-claro); }
+  .seg-h2 {
+    font-family: 'Oswald', sans-serif;
+    text-transform: uppercase;
+    font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+    line-height: 1.05;
+    color: var(--verde-escuro);
+    margin: 4px 0 18px;
+  }
+  .seg-h2--claro { color: var(--creme); }
+  .seg-eyebrow-clara { color: var(--creme) !important; }
+  .seg-sub { margin: 0 0 24px; }
+
+  /* ---------- Topo ---------- */
+  .seg-hero { padding: 56px 0 36px; }
+  .seg-hero__grade { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+  .seg-hero__titulo {
+    font-family: 'Oswald', sans-serif;
+    text-transform: uppercase;
+    font-size: clamp(2.4rem, 7vw, 4.2rem);
+    line-height: 1;
+    color: var(--verde-escuro);
+    margin: 8px 0 18px;
+  }
+  .seg-hero__titulo span { color: var(--laranja); }
+  .seg-hero__texto { font-size: 1.15rem; line-height: 1.6; max-width: 36em; }
+  .seg-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .seg-atalhos a {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--verde);
+    color: var(--verde-escuro);
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-atalhos a:hover { background: var(--verde); color: var(--creme-claro); }
+  .seg-hero__arte { text-align: center; position: relative; }
+  .seg-mosquetao { width: min(220px, 60vw); height: auto; transform: rotate(-12deg); }
+  .seg-hero__selo {
+    display: inline-block;
+    margin: 10px 0 0;
+    font-family: 'Oswald', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--verde-escuro);
+    background: var(--creme);
+    padding: 10px 18px;
+    border-radius: 10px;
+    transform: rotate(3deg);
+    line-height: 1.3;
+  }
+
+  /* ---------- Aviso ---------- */
+  .seg-aviso {
+    display: flex; gap: 14px; align-items: flex-start;
+    background: #fff4e8;
+    border-left: 6px solid var(--laranja);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 8px;
+  }
+  .seg-aviso p { margin: 0; line-height: 1.55; }
+  .seg-aviso a { color: var(--laranja); font-weight: 600; }
+  .seg-aviso__icone {
+    flex: 0 0 30px; height: 30px; border-radius: 50%;
+    background: var(--laranja); color: #fff;
+    display: grid; place-items: center;
+    font-family: 'Oswald', sans-serif; font-size: 1.1rem;
+  }
+
+  /* ---------- Regras de ouro ---------- */
+  .seg-regras {
+    list-style: none; padding: 0; margin: 8px 0 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  .seg-regra {
+    position: relative;
+    background: #fff;
+    border: 2px solid var(--creme);
+    border-radius: 16px;
+    padding: 26px 22px 22px;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .seg-regra:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(42, 31, 22, 0.1); }
+  .seg-regra__num {
+    position: absolute; right: 10px; top: -14px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 6rem; line-height: 1;
+    color: var(--creme-claro);
+    z-index: 0;
+  }
+  .seg-regra h3, .seg-regra p { position: relative; z-index: 1; }
+  .seg-regra h3 {
+    font-family: 'Oswald', sans-serif; text-transform: uppercase;
+    color: var(--verde-escuro); font-size: 1.3rem; margin: 0 0 8px;
+  }
+  .seg-regra p { margin: 0; line-height: 1.5; }
+  .seg-regra:nth-child(1), .seg-regra:nth-child(3), .seg-regra:nth-child(6) { border-color: var(--laranja); }
+
+  /* ---------- Checagem dupla ---------- */
+  .seg-check__grade { display: grid; grid-template-columns: 1fr 1.3fr; gap: 36px; align-items: start; }
+  .seg-check__intro { line-height: 1.6; }
+  .seg-progresso { height: 12px; background: rgba(240, 226, 178, 0.2); border-radius: 999px; overflow: hidden; margin-top: 18px; }
+  .seg-progresso span { display: block; height: 100%; width: 0; background: var(--amarelo); border-radius: 999px; transition: width 0.3s; }
+  .seg-progresso__texto { font-size: 0.9rem; opacity: 0.85; margin-top: 8px; }
+  .seg-check { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .seg-check__item {
+    width: 100%; text-align: left; cursor: pointer;
+    display: flex; gap: 14px; align-items: flex-start;
+    background: rgba(240, 226, 178, 0.08);
+    border: 2px solid rgba(240, 226, 178, 0.3);
+    color: var(--creme-claro);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font: inherit; line-height: 1.45;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .seg-check__item:hover { border-color: var(--creme); }
+  .seg-check__item strong { display: block; font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.1rem; color: var(--creme); }
+  .seg-check__caixa {
+    flex: 0 0 26px; height: 26px; margin-top: 2px;
+    border: 3px solid var(--creme); border-radius: 7px;
+    display: grid; place-items: center;
+  }
+  .seg-check__item[aria-pressed='true'] { background: var(--verde); border-color: var(--verde); }
+  .seg-check__item[aria-pressed='true'] .seg-check__caixa { background: var(--amarelo); border-color: var(--amarelo); }
+  .seg-check__item[aria-pressed='true'] .seg-check__caixa::after { content: '✓'; color: var(--marrom); font-weight: 800; }
+  .seg-check__pronto {
+    grid-column: 1 / -1;
+    background: var(--amarelo); color: var(--marrom);
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.3rem;
+    animation: seg-pop 0.35s ease-out;
+  }
+  .seg-link-botao {
+    background: none; border: 2px solid var(--marrom); border-radius: 999px;
+    padding: 6px 14px; font: 600 0.85rem 'Work Sans', sans-serif; text-transform: none;
+    color: var(--marrom); cursor: pointer;
+  }
+  @keyframes seg-pop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* ---------- Abas ---------- */
+  .seg-abas { display: inline-flex; background: #fff; border-radius: 999px; padding: 5px; gap: 4px; margin-bottom: 22px; }
+  .seg-aba {
+    border: none; background: none; cursor: pointer;
+    padding: 10px 22px; border-radius: 999px;
+    font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.05rem; letter-spacing: 0.03em;
+    color: var(--verde-escuro);
+  }
+  .seg-aba[aria-selected='true'] { background: var(--laranja); color: #fff; }
+  .seg-cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .seg-cartao { background: #fff; border-radius: 16px; padding: 22px; border-top: 6px solid var(--verde); }
+  .seg-cartao h3 { font-family: 'Oswald', sans-serif; text-transform: uppercase; color: var(--verde-escuro); margin: 0 0 10px; font-size: 1.3rem; }
+  .seg-cartao ul { margin: 0; padding-left: 1.1em; display: grid; gap: 9px; line-height: 1.5; }
+  .seg-cartao li::marker { color: var(--laranja); }
+  .seg-destaque {
+    margin: 20px 0 0; padding: 16px 20px; border-radius: 12px;
+    background: var(--verde-escuro); color: var(--creme-claro); line-height: 1.55;
+  }
+  .seg-destaque strong { color: var(--creme); }
+
+  /* ---------- Comandos ---------- */
+  .seg-comandos__grade { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: start; }
+  .seg-comandos__grade p { line-height: 1.6; }
+  .seg-legenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; font-weight: 600; margin-top: 12px; }
+  .seg-bolinha { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .seg-bolinha--escala { background: var(--verde); }
+  .seg-bolinha--segura { background: var(--amarelo); }
+  .seg-chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .seg-msg { max-width: 78%; padding: 11px 16px; border-radius: 18px; line-height: 1.3; }
+  .seg-msg b { display: block; font-size: 1.1rem; }
+  .seg-msg small { display: block; font-size: 0.82rem; opacity: 0.85; margin-top: 2px; }
+  .seg-msg--escala { align-self: flex-start; background: var(--verde); color: #fff; border-bottom-left-radius: 4px; }
+  .seg-msg--segura { align-self: flex-end; background: var(--creme); color: var(--marrom); border-bottom-right-radius: 4px; }
+  .seg-msg--alerta {
+    align-self: center; text-align: center; max-width: 100%;
+    background: var(--laranja); color: #fff; border-radius: 12px;
+    font-family: 'Oswald', sans-serif; letter-spacing: 0.04em;
+  }
+  .seg-msg--alerta b { font-size: 1.5rem; }
+
+  /* ---------- Equipamento ---------- */
+  .seg-equip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .seg-equip__item { background: #fff; border-radius: 16px; padding: 20px; }
+  .seg-equip__icone { font-size: 2rem; }
+  .seg-equip__item h3 { font-family: 'Oswald', sans-serif; text-transform: uppercase; color: var(--verde-escuro); margin: 8px 0 6px; font-size: 1.2rem; }
+  .seg-equip__item p { margin: 0; line-height: 1.5; font-size: 0.95rem; }
+  .seg-equip__rodape { margin: 20px 0 0; line-height: 1.6; }
+  .seg-equip__rodape a { color: var(--laranja); font-weight: 600; }
+
+  /* ---------- Verdade ou mito ---------- */
+  .seg-mitos__intro { margin-top: -6px; opacity: 0.9; }
+  .seg-mitos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; }
+  .seg-carta {
+    position: relative; min-height: 190px; cursor: pointer;
+    border: none; padding: 0; background: none; font: inherit; text-align: left;
+    perspective: 900px;
+  }
+  .seg-carta__frente, .seg-carta__verso {
+    position: absolute; inset: 0;
+    border-radius: 16px; padding: 22px;
+    display: flex; flex-direction: column; justify-content: center;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    transition: transform 0.5s;
+    line-height: 1.45;
+  }
+  .seg-carta__frente {
+    background: var(--creme-claro); color: var(--verde-escuro);
+    font-family: 'Oswald', sans-serif; font-size: 1.25rem;
+  }
+  .seg-carta__frente::after {
+    content: 'Toque pra virar ↻'; position: absolute; bottom: 12px; right: 16px;
+    font: 600 0.75rem 'Work Sans', sans-serif; color: var(--laranja);
+  }
+  .seg-carta__verso { background: #fff; color: var(--marrom); transform: rotateY(180deg); }
+  .seg-carta[aria-pressed='true'] .seg-carta__frente { transform: rotateY(-180deg); }
+  .seg-carta[aria-pressed='true'] .seg-carta__verso { transform: rotateY(0); }
+  .seg-tag {
+    align-self: flex-start; margin-bottom: 8px;
+    font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 3px 12px; border-radius: 999px; color: #fff; font-size: 0.95rem;
+  }
+  .seg-tag--mito { background: var(--laranja); }
+  .seg-tag--verdade { background: var(--verde); }
+
+  /* ---------- Resumo ---------- */
+  .seg-resumo {
+    display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; align-items: center;
+    background: var(--creme); border-radius: 20px; padding: 32px;
+    border: 3px dashed var(--verde-escuro);
+  }
+  .seg-resumo .seg-h2 { margin: 0; }
+  .seg-resumo__lista {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px;
+    font-weight: 600; color: var(--verde-escuro);
+  }
+  .seg-secao--resumo { padding-bottom: 0; }
+  .seg-secao--fim { padding: 32px 0 48px; }
+  .seg-voltar { margin: 0; }
+  .seg-voltar a { color: var(--laranja); font-weight: 600; }
+
+  /* ---------- Celular ---------- */
+  @media (max-width: 900px) {
+    .seg-regras, .seg-cartoes, .seg-mitos { grid-template-columns: 1fr 1fr; }
+    .seg-equip { grid-template-columns: 1fr 1fr; }
+    .seg-check__grade, .seg-comandos__grade, .seg-resumo { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .seg-secao { padding: 44px 0; }
+    .seg-hero__grade { grid-template-columns: 1fr; gap: 12px; }
+    .seg-hero__arte { order: -1; }
+    .seg-mosquetao { width: 130px; }
+    .seg-hero__selo { font-size: 0.85rem; }
+    .seg-regras, .seg-cartoes, .seg-mitos, .seg-equip, .seg-resumo__lista { grid-template-columns: 1fr; }
+    .seg-abas { display: flex; }
+    .seg-aba { flex: 1; padding: 10px 8px; font-size: 0.95rem; }
+    .seg-msg { max-width: 90%; }
+    .seg-resumo { padding: 22px; }
+    .seg-carta { min-height: 170px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seg-carta__frente, .seg-carta__verso, .seg-regra, .seg-progresso span { transition: none; }
+    .seg-check__pronto { animation: none; }
+  }
+</style>
+
+<script>
+  // ----- Checagem dupla -----
+  const itens = document.querySelectorAll<HTMLButtonElement>('#seg-check .seg-check__item');
+  const barra = document.getElementById('seg-barra');
+  const contagem = document.getElementById('seg-contagem');
+  const pronto = document.getElementById('seg-pronto');
+
+  function atualizarChecagem() {
+    const feitos = [...itens].filter((b) => b.getAttribute('aria-pressed') === 'true').length;
+    if (barra) barra.style.width = `${(feitos / itens.length) * 100}%`;
+    if (contagem) contagem.textContent = `${feitos} de ${itens.length} conferidos`;
+    if (pronto) pronto.hidden = feitos !== itens.length;
+  }
+  itens.forEach((b) =>
+    b.addEventListener('click', () => {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      atualizarChecagem();
+    })
+  );
+  document.getElementById('seg-zerar')?.addEventListener('click', () => {
+    itens.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    atualizarChecagem();
+    itens[0]?.focus();
+  });
+
+  // ----- Abas Ginásio x Rocha -----
+  const abas = document.querySelectorAll<HTMLButtonElement>('.seg-aba');
+  function abrirAba(aba: HTMLButtonElement) {
+    abas.forEach((a) => {
+      const ativa = a === aba;
+      a.setAttribute('aria-selected', String(ativa));
+      a.tabIndex = ativa ? 0 : -1;
+      const painel = document.getElementById(a.getAttribute('aria-controls') || '');
+      if (painel) painel.hidden = !ativa;
+    });
+  }
+  abas.forEach((a, i) => {
+    a.addEventListener('click', () => abrirAba(a));
+    a.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const proxima = abas[(i + (e.key === 'ArrowRight' ? 1 : abas.length - 1)) % abas.length];
+      abrirAba(proxima);
+      proxima.focus();
+    });
+  });
+
+  // ----- Cartas Verdade ou mito -----
+  document.querySelectorAll<HTMLButtonElement>('.seg-carta').forEach((c) =>
+    c.addEventListener('click', () => {
+      c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    })
+  );
+</script>
