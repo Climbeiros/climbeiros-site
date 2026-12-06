@@ -155,6 +155,13 @@ const PAGINAS_NOVAS: Novidade[] = [
     href: '/crux/como-ler-croqui',
     data: '2026-10-12T22:50:00+00:00',
   },
+  {
+    tipo: 'Beta',
+    titulo: 'Segurança: o básico que salva',
+    texto: 'Checagem dupla, comandos e o que muda do ginásio pra rocha.',
+    href: '/beta/seguranca',
+    data: '2026-12-06T20:37:00+00:00',
+  },
 ];
 
 // limite: quantas novidades no máximo (no total e por tabela).
