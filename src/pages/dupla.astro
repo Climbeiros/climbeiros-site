@@ -1,0 +1,814 @@
+---
+// src/pages/dupla.astro
+// Ache sua dupla: quem vai escalar (academia ou rocha) avisa onde e quando,
+// e quem procura companhia chama direto no WhatsApp ou no Instagram.
+// Os convites são lidos e gravados no Supabase NO NAVEGADOR (como o Desapego):
+// aparecem na hora, sem Redeploy. Só a lista de lugares é montada no build.
+// Banco: tabelas procura_dupla, denuncias_dupla, dupla_presencas + funções
+// dupla_publicar, dupla_gerenciar, dupla_denunciar, dupla_vou, dupla_nao_vou,
+// dupla_presencas_publicas (migração ache_sua_dupla no Supabase). Fotos: bucket fotos-dupla.
+// Encontro Climbeiros: a equipe cria a linha direto no Supabase com oficial = true.
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import { supabase } from '../lib/supabase';
+
+type Lugar = { nome: string; cidade: string | null; estado: string | null };
+const [{ data: academiasDb }, { data: locaisDb }] = await Promise.all([
+  supabase.from('academias').select('nome, cidade, estado'),
+  supabase.from('locais').select('nome, cidade, estado'),
+]);
+
+// Agrupa por "Cidade (UF)", com São Paulo (capital) primeiro.
+function agrupar(lista: Lugar[] | null) {
+  const grupos = new Map<string, string[]>();
+  for (const l of lista ?? []) {
+    const chave = l.cidade ? `${l.cidade}${l.estado ? ` (${l.estado})` : ''}` : 'Outros';
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave)!.push(l.nome.trim());
+  }
+  return [...grupos.entries()]
+    .map(([grupo, nomes]) => ({ grupo, nomes: nomes.sort((a, b) => a.localeCompare(b, 'pt-BR')) }))
+    .sort((a, b) => (a.grupo === 'São Paulo (SP)' ? -1 : b.grupo === 'São Paulo (SP)' ? 1 : a.grupo.localeCompare(b.grupo, 'pt-BR')));
+}
+const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
+---
+<Layout
+  titulo="Ache sua dupla: parceiro pra escalar"
+  descricao="Vai escalar na academia ou na rocha e não quer ir sozinho? Veja quem já marcou de ir ou publique seu convite e deixe alguém te chamar no WhatsApp."
+>
+  <PageHero
+    eyebrow="Bora escalar junto?"
+    descricao="Vai pra academia ou pra rocha e não quer ir sozinho? Veja quem já marcou de ir, ou avise onde e quando você vai e deixe alguém te chamar."
+  >Ache sua dupla</PageHero>
+
+  <script type="application/json" id="dp-lugares" set:html={JSON.stringify(lugares).replace(/</g, '\\u003c')} />
+
+  <section class="dp-pagina">
+    <div class="container dp-wrap">
+      <div class="dp-acoes-topo">
+        <button type="button" class="dp-botao" data-dp-publicar>＋ Quero achar alguém</button>
+      </div>
+
+      <div class="dp-filtros" id="lista">
+        <select id="dp-f-lugar" aria-label="Onde"></select>
+        <div class="dp-linha-chips" id="dp-f-dia"></div>
+        <div class="dp-linha-chips" id="dp-f-tipo"></div>
+      </div>
+
+      <div id="dp-resultado" class="dp-lista" aria-live="polite">
+        <p class="dp-carregando">Carregando convites…</p>
+      </div>
+    </div>
+  </section>
+
+  <button type="button" class="dp-botao dp-fab" data-dp-publicar>＋ Publicar</button>
+
+  <!-- Formulário -->
+  <div class="dp-fundo" id="dp-fundo"></div>
+  <div class="dp-folha" id="dp-folha" role="dialog" aria-modal="true" aria-labelledby="dp-titulo-form" hidden>
+    <div class="dp-folha-topo">
+      <h2 id="dp-titulo-form">Procurando dupla</h2>
+      <button type="button" class="dp-fechar" data-dp-fechar aria-label="Fechar">✕</button>
+    </div>
+    <form id="dp-form" novalidate>
+      <div class="dp-campo" data-campo="nome">
+        <label for="dp-nome">Seu nome</label>
+        <input type="text" id="dp-nome" maxlength="60" autocomplete="given-name" placeholder="Como te chamam" />
+        <div class="dp-erro">Coloca seu nome pra pessoa saber quem chamar</div>
+      </div>
+
+      <div class="dp-campo" data-campo="lugar">
+        <span class="dp-rotulo">Onde</span>
+        <div class="dp-chips" id="dp-ambiente"></div>
+        <select id="dp-lugar" class="dp-sel" aria-label="Lugar"></select>
+        <input type="text" id="dp-lugar-outro" maxlength="120" placeholder="Qual lugar?" hidden />
+        <div class="dp-erro">Escolhe onde você vai escalar</div>
+      </div>
+
+      <div class="dp-campo dp-so-rocha">
+        <label for="dp-saida">Saindo de <span class="dp-opc">opcional — bairro ou cidade</span></label>
+        <input type="text" id="dp-saida" maxlength="80" placeholder="Ex.: Pinheiros, SP" />
+      </div>
+
+      <div class="dp-campo" data-campo="quando">
+        <span class="dp-rotulo">Quando</span>
+        <div class="dp-chips" id="dp-dia"></div>
+        <div class="dp-duas">
+          <input type="date" id="dp-data" aria-label="Data" hidden />
+          <input type="time" id="dp-hora" aria-label="Horário" step="900" />
+        </div>
+        <div class="dp-erro">Falta o dia ou o horário</div>
+      </div>
+
+      <div class="dp-campo" data-campo="tipos">
+        <span class="dp-rotulo">Pra fazer o quê? <span class="dp-opc">pode marcar mais de um</span></span>
+        <div class="dp-chips" id="dp-tipos"></div>
+        <div class="dp-erro">Marca pelo menos uma opção</div>
+      </div>
+
+      <div class="dp-campo">
+        <span class="dp-rotulo">Seu nível <span class="dp-opc">opcional</span></span>
+        <div class="dp-chips" id="dp-nivel"></div>
+      </div>
+
+      <div class="dp-campo">
+        <span class="dp-rotulo">Equipamento <span class="dp-opc">opcional</span></span>
+        <div class="dp-chips" id="dp-equip"></div>
+      </div>
+
+      <div class="dp-campo dp-so-rocha">
+        <span class="dp-rotulo">Carona <span class="dp-opc">opcional</span></span>
+        <div class="dp-chips" id="dp-carona"></div>
+      </div>
+
+      <div class="dp-campo" data-campo="contato">
+        <span class="dp-rotulo">Como te chamam?</span>
+        <div class="dp-chips" id="dp-contato-tipo"></div>
+        <input type="tel" id="dp-contato" maxlength="40" />
+        <div class="dp-erro" id="dp-erro-contato">Coloca seu contato</div>
+      </div>
+
+      <div class="dp-campo">
+        <label for="dp-recado">Recado <span class="dp-opc">opcional</span></label>
+        <textarea id="dp-recado" maxlength="160" placeholder="Ex.: chego umas 18h, quero treinar vias de 6º"></textarea>
+        <div class="dp-contador"><span id="dp-cont">0</span>/160</div>
+      </div>
+
+      <div class="dp-campo" data-campo="foto">
+        <span class="dp-rotulo">Foto <span class="dp-opc">opcional — ajuda a se reconhecerem lá</span></span>
+        <div class="dp-foto-linha">
+          <div class="dp-foto-prev" id="dp-foto-prev" hidden><img alt="" /><button type="button" id="dp-foto-tirar" aria-label="Tirar foto">✕</button></div>
+          <label class="dp-botao-foto" for="dp-foto">📷 Escolher foto</label>
+          <input type="file" id="dp-foto" accept="image/jpeg,image/png,image/webp" hidden />
+        </div>
+        <div class="dp-erro" id="dp-erro-foto"></div>
+      </div>
+
+      <label class="dp-lembrar"><input type="checkbox" id="dp-lembrar" checked /> Lembrar meu nome, contato e foto neste aparelho pra próxima vez</label>
+
+      <div class="dp-erro dp-erro-geral" id="dp-erro-envio"></div>
+      <button type="submit" class="dp-botao dp-enviar" id="dp-enviar">Publicar convite</button>
+      <p class="dp-letrinha">Seu convite some sozinho depois do dia. Dá pra marcar “Achei dupla” ou apagar quando quiser, neste aparelho. Seu nome, recado e contato (como botão) ficam visíveis pra quem abrir a página — veja a <a href="/privacidade">privacidade</a>.</p>
+    </form>
+  </div>
+
+  <!-- Denúncia -->
+  <div class="dp-janela" id="dp-janela-den" role="dialog" aria-modal="true" aria-labelledby="dp-titulo-den" hidden>
+    <h2 id="dp-titulo-den">Denunciar convite</h2>
+    <p>O que tem de errado? Ninguém fica sabendo que foi você.</p>
+    <div class="dp-chips" id="dp-den-motivo"></div>
+    <textarea id="dp-den-obs" maxlength="200" placeholder="Quer contar mais? (opcional)" hidden></textarea>
+    <div class="dp-erro" id="dp-den-erro">Escolhe um motivo</div>
+    <div class="dp-janela-acoes">
+      <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
+      <button type="button" class="dp-botao dp-botao--peq" id="dp-den-enviar">Enviar denúncia</button>
+    </div>
+  </div>
+
+  <!-- Eu vou também (encontro oficial) -->
+  <div class="dp-janela" id="dp-janela-vou" role="dialog" aria-modal="true" aria-labelledby="dp-titulo-vou" hidden>
+    <h2 id="dp-titulo-vou">Bora! 🧗</h2>
+    <p id="dp-vou-desc">Coloca seu nome pra galera saber que você vai.</p>
+    <input type="text" id="dp-vou-nome" maxlength="40" placeholder="Seu primeiro nome" autocomplete="given-name" />
+    <div class="dp-erro" id="dp-vou-erro">Coloca seu nome</div>
+    <label class="dp-lembrar"><input type="checkbox" id="dp-vou-mostrar" checked /> Mostrar meu nome na lista de quem vai</label>
+    <div class="dp-janela-acoes">
+      <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
+      <button type="button" class="dp-botao dp-botao--peq" id="dp-vou-confirmar">Confirmar</button>
+    </div>
+  </div>
+
+  <div class="dp-toast" id="dp-toast" role="status"></div>
+</Layout>
+
+<style is:global>
+  .dp-pagina { background: #fbf6e6; padding: 18px 0 110px; }
+  .dp-wrap { max-width: 760px; }
+  .dp-acoes-topo { display: flex; justify-content: flex-start; margin-bottom: 14px; }
+  .dp-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px;
+    padding: 12px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; background: var(--laranja); color: #fff;
+    text-decoration: none; min-height: 48px; font-family: inherit; }
+  .dp-botao:active { transform: scale(.98); }
+  .dp-botao[disabled] { opacity: .7; cursor: default; }
+  .dp-botao--sec { background: transparent; border: 2px solid currentColor; color: var(--marrom); }
+  .dp-botao--peq { padding: 8px 14px; min-height: 40px; font-size: .92rem; }
+  .dp-botao--zap { background: #1f8f4e; }
+  .dp-botao--insta { background: linear-gradient(45deg, #e0931c, #c13584); }
+  .dp-fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 60; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .dp-fab:active { transform: translateX(-50%) scale(.98); }
+  @media (min-width: 900px) { .dp-fab { display: none; } }
+
+  .dp-filtros { padding: 4px 0 8px; border-bottom: 1px solid #e4d7ad; }
+  .dp-filtros select, .dp-sel { width: 100%; padding: 12px 14px; border: 2px solid #e4d7ad; border-radius: 12px; background: #fff;
+    font-weight: 500; font-size: 1rem; font-family: inherit; color: var(--marrom); }
+  .dp-linha-chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .dp-linha-chips::-webkit-scrollbar { display: none; }
+  .dp-chip { flex: 0 0 auto; border: 2px solid #e4d7ad; background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 500;
+    font-size: .92rem; cursor: pointer; white-space: nowrap; min-height: 40px; color: var(--marrom); font-family: inherit; }
+  .dp-chip[aria-pressed="true"] { background: var(--verde-escuro); border-color: var(--verde-escuro); color: #fff; }
+
+  .dp-lista { padding-top: 6px; }
+  .dp-carregando, .dp-falha { text-align: center; color: #6b5d4d; padding: 24px 0; }
+  .dp-dia { font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1rem; color: var(--verde-escuro);
+    margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; letter-spacing: .02em; }
+  .dp-dia::after { content: ""; flex: 1; height: 2px; background: #e4d7ad; }
+  .dp-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; border-left: 5px solid var(--verde);
+    box-shadow: 0 1px 0 #e4d7ad, 0 4px 14px rgba(42,31,22,.06); }
+  .dp-card.meu { border-left-color: var(--laranja); }
+  .dp-card.fechado { opacity: .55; border-left-color: #bbb; }
+  .dp-card-topo { display: flex; gap: 12px; align-items: flex-start; }
+  .dp-avatar { flex: 0 0 52px; height: 52px; border-radius: 50%; background: var(--creme); display: grid; place-items: center;
+    font-family: 'Oswald', sans-serif; font-size: 1.3rem; color: var(--verde-escuro); overflow: hidden; }
+  .dp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .dp-nome { font-weight: 600; font-size: 1.08rem; }
+  .dp-hora { font-family: 'Oswald', sans-serif; font-size: 1.35rem; color: var(--laranja); margin-left: auto; white-space: nowrap; }
+  .dp-local { font-size: .92rem; color: #5b4d3e; }
+  .dp-saida { font-size: .85rem; color: #6b5d4d; margin-top: 2px; }
+  .dp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .dp-tag { font-size: .78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--creme-claro); }
+  .dp-tag--tipo { background: var(--verde); color: #fff; }
+  .dp-tag--rocha { background: #8a6a3f; color: #fff; }
+  .dp-tag--carona { background: #fde3c8; color: #8a4a12; }
+  .dp-tag--equip { background: #f3ece0; color: #5b4d3e; font-weight: 500; }
+  .dp-recado { margin: 12px 0 0; font-size: .95rem; overflow-wrap: anywhere; }
+  .dp-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .dp-acoes .dp-botao { flex: 1 1 auto; }
+  .dp-selo { display: inline-block; font-size: .75rem; font-weight: 600; background: var(--laranja); color: #fff; border-radius: 6px;
+    padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+  .dp-selo--fechado { background: #8a8a8a; }
+  .dp-denunciar { display: block; margin: 12px 0 0 auto; border: 0; background: none; color: #9a8a76; font-size: .8rem; cursor: pointer;
+    padding: 4px 0; text-decoration: underline; font-family: inherit; }
+  .dp-vazio { text-align: center; background: #fff; border: 2px dashed #e4d7ad; border-radius: 16px; padding: 28px 18px; margin-top: 20px; }
+  .dp-vazio h3 { font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.2rem; margin: 0 0 6px; color: var(--verde-escuro); }
+  .dp-vazio p { margin: 0 0 16px; }
+  .dp-dica { font-size: .88rem; color: #6b5d4d; background: var(--creme-claro); border-radius: 12px; padding: 12px 14px; margin-top: 24px; }
+
+  .dp-card--oficial { background: var(--creme-claro); border-left-color: var(--laranja);
+    box-shadow: 0 0 0 2px var(--laranja), 0 6px 18px rgba(218,115,38,.18); }
+  .dp-card--oficial .dp-tag:not(.dp-tag--tipo) { background: #fff; }
+  .dp-card--oficial .dp-avatar { background: var(--verde-escuro); color: var(--creme); }
+  .dp-oficial-selo { display: inline-flex; align-items: center; gap: 6px; font-family: 'Oswald', sans-serif; text-transform: uppercase;
+    letter-spacing: .08em; font-size: .8rem; color: #fff; background: var(--laranja); border-radius: 6px; padding: 3px 9px; margin-bottom: 10px; }
+  .dp-quem-vai { margin-top: 14px; background: #fff; border-radius: 12px; padding: 12px; }
+  .dp-pessoas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .dp-pessoa { display: inline-flex; align-items: center; gap: 6px; background: #fbf6e6; border-radius: 999px; padding: 3px 10px 3px 3px; font-size: .85rem; }
+  .dp-pessoa i { width: 24px; height: 24px; border-radius: 50%; background: var(--creme); display: grid; place-items: center; font-style: normal;
+    font-weight: 600; font-size: .75rem; color: var(--verde-escuro); }
+  .dp-pessoa.eu { background: var(--verde-escuro); color: #fff; }
+  .dp-pessoa.eu i { background: var(--laranja); color: #fff; }
+  .dp-mais { font-size: .85rem; color: #6b5d4d; align-self: center; }
+  .dp-aviso-encontro { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; cursor: pointer;
+    background: var(--laranja); color: #fff; border-radius: 12px; padding: 10px 14px; margin-top: 14px; font-size: .92rem; font-family: inherit; }
+  .dp-aviso-encontro b { font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .dp-aviso-encontro span:last-child { margin-left: auto; font-weight: 600; white-space: nowrap; }
+
+  /* folha e janelas: acima dos botões flutuantes do site (feedback usa z-index 1000+) */
+  .dp-fundo { position: fixed; inset: 0; background: rgba(20,15,10,.55); z-index: 1100; display: none; }
+  .dp-fundo.aberto { display: block; }
+  .dp-folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1101; background: #fbf6e6; border-radius: 20px 20px 0 0;
+    max-height: 94vh; max-height: 94dvh; overflow-y: auto; max-width: 720px; margin: 0 auto; color: var(--marrom);
+    animation: dp-sobe .25s ease; overscroll-behavior: contain; }
+  @keyframes dp-sobe { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
+  .dp-folha-topo { position: sticky; top: 0; background: #fbf6e6; padding: 14px 16px 10px; display: flex; align-items: center;
+    border-bottom: 1px solid #e4d7ad; z-index: 2; }
+  .dp-folha-topo h2, .dp-janela h2 { font-family: 'Oswald', sans-serif; text-transform: uppercase; font-size: 1.3rem; margin: 0; color: var(--verde-escuro); }
+  .dp-fechar { margin-left: auto; border: 0; background: var(--creme-claro); width: 38px; height: 38px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: var(--marrom); }
+  #dp-form { padding: 6px 16px 28px; }
+  .dp-campo { margin-top: 18px; }
+  .dp-campo > label, .dp-rotulo { display: block; font-weight: 600; margin-bottom: 6px; }
+  .dp-opc { font-weight: 400; color: #8a7a66; font-size: .85rem; }
+  .dp-folha input[type=text], .dp-folha input[type=tel], .dp-folha input[type=date], .dp-folha input[type=time],
+  .dp-folha textarea, .dp-janela input[type=text], .dp-janela textarea {
+    width: 100%; padding: 12px 14px; border: 2px solid #e4d7ad; border-radius: 12px; background: #fff; font-size: 1rem;
+    font-family: inherit; color: var(--marrom); box-sizing: border-box; }
+  .dp-folha input:focus, .dp-folha textarea:focus, .dp-folha select:focus, .dp-janela input:focus { outline: none; border-color: var(--verde); }
+  .dp-folha textarea, .dp-janela textarea { resize: vertical; min-height: 70px; }
+  #dp-lugar, #dp-lugar-outro, #dp-contato { margin-top: 10px; }
+  .dp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dp-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .dp-erro { color: var(--laranja); font-size: .85rem; font-weight: 600; margin-top: 6px; display: none; }
+  .dp-campo.com-erro .dp-erro, .dp-erro.on { display: block; }
+  .dp-campo.com-erro input, .dp-campo.com-erro select { border-color: var(--laranja); }
+  .dp-contador { font-size: .78rem; color: #8a7a66; text-align: right; margin-top: 4px; }
+  .dp-foto-linha { display: flex; align-items: center; gap: 12px; }
+  .dp-foto-prev { position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: visible; }
+  .dp-foto-prev img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+  .dp-foto-prev button { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; border: 0;
+    background: var(--marrom); color: #fff; font-size: .8rem; cursor: pointer; }
+  .dp-botao-foto { border: 2px dashed #e4d7ad; background: #fff; border-radius: 12px; padding: 12px 16px; cursor: pointer; font-weight: 500; }
+  .dp-folha .dp-so-rocha { display: none; }
+  .dp-folha.rocha .dp-so-rocha { display: block; }
+  .dp-lembrar { display: flex; gap: 10px; align-items: flex-start; margin-top: 20px; font-size: .92rem; font-weight: 400; }
+  .dp-lembrar input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--verde); flex: 0 0 auto; }
+  .dp-enviar { width: 100%; margin-top: 18px; font-size: 1.05rem; }
+  .dp-erro-geral { text-align: center; margin-top: 16px; }
+  .dp-letrinha { font-size: .8rem; color: #8a7a66; text-align: center; margin: 10px 0 0; }
+  .dp-letrinha a { color: inherit; }
+
+  .dp-janela { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1102; background: #fbf6e6;
+    border-radius: 18px; padding: 20px 18px; width: min(92vw, 400px); box-shadow: 0 10px 40px rgba(0,0,0,.3); color: var(--marrom); }
+  .dp-janela p { margin: 6px 0 14px; font-size: .92rem; color: #5b4d3e; }
+  .dp-janela textarea { margin-top: 12px; }
+  .dp-janela-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .dp-janela .dp-lembrar { margin-top: 12px; }
+
+  .dp-toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); background: var(--verde-escuro);
+    color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 500; opacity: 0; transition: .3s; z-index: 1200;
+    max-width: 90vw; text-align: center; pointer-events: none; }
+  .dp-toast.on { opacity: 1; transform: translateX(-50%); }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  // ---------------- dados fixos ----------------
+  type Ambiente = 'academia' | 'rocha';
+  type Convite = {
+    id: string; oficial: boolean; nome: string; ambiente: Ambiente; lugar: string; saindo_de: string | null;
+    data: string; hora: string; tipos: string[]; nivel: string | null; equipamento: string[]; carona: string[];
+    contato_tipo: 'whatsapp' | 'instagram' | null; contato: string | null; recado: string | null; foto_url: string | null; fechado: boolean;
+  };
+  type Presenca = { total: number; nomes: string[] };
+
+  const LUGARES = JSON.parse(document.getElementById('dp-lugares')!.textContent || '{}') as Record<Ambiente, { grupo: string; nomes: string[] }[]>;
+  const TODOS_LUGARES: Record<Ambiente, string[]> = {
+    academia: LUGARES.academia.flatMap((g) => g.nomes),
+    rocha: LUGARES.rocha.flatMap((g) => g.nomes),
+  };
+  const TIPOS = ['Boulder', 'Top rope', 'Guiada', 'Tradicional'];
+  const TIPOS_FORM: Record<Ambiente, string[]> = { academia: ['Boulder', 'Top rope', 'Guiada'], rocha: TIPOS };
+  const NIVEIS = ['Começando', 'Intermediário', 'Avançado'];
+  const EQUIP: Record<Ambiente, string[]> = {
+    academia: ['Tenho corda', 'Tenho meu equipamento', 'Vou alugar lá'],
+    rocha: ['Tenho corda', 'Tenho costuras', 'Tenho meu equipamento', 'Preciso emprestar algo'],
+  };
+  const CARONA = ['Tenho carro com vaga', 'Preciso de carona'];
+  const MOTIVOS: [string, string][] = [['spam', 'Spam ou propaganda'], ['ofensivo', 'Ofensivo'], ['contato', 'Contato falso'], ['assedio', 'Assédio / não é sobre escalar'], ['outro', 'Outro']];
+
+  // ---------------- guardado neste aparelho ----------------
+  const K = { meus: 'climbeiros:dupla:meus', lembrar: 'climbeiros:dupla:lembrar', den: 'climbeiros:dupla:denunciados', vou: 'climbeiros:dupla:vou' };
+  function ler<T>(k: string, padrao: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } }
+  function gravar(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navegador sem armazenamento */ } }
+  const meus: Record<string, string> = ler(K.meus, {});                       // convite -> código
+  let lembrado: { nome: string; contato_tipo: 'whatsapp' | 'instagram'; contato: string; foto_url: string | null } | null = ler(K.lembrar, null);
+  const denunciados: string[] = ler(K.den, []);
+  const vou: Record<string, { id: string; codigo: string; nome: string; mostrar: boolean }> = ler(K.vou, {});
+
+  // ---------------- datas ----------------
+  const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const deIso = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDias = (n: number) => { const d = new Date(hoje); d.setDate(d.getDate() + n); return d; };
+  const diffDias = (s: string) => Math.round((deIso(s).getTime() - hoje.getTime()) / 864e5);
+  function rotuloDia(s: string, curto = false) {
+    const d = deIso(s), n = diffDias(s), base = `${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+    if (n === 0) return curto ? 'hoje' : `Hoje · ${base}`;
+    if (n === 1) return curto ? 'amanhã' : `Amanhã · ${base}`;
+    return curto ? base : base[0].toUpperCase() + base.slice(1);
+  }
+  const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+  // ---------------- utilidades ----------------
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  let tt: number | undefined;
+  function toast(t: string) { const el = $('dp-toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(() => el.classList.remove('on'), 3400); }
+
+  function montarChips(el: HTMLElement, opcoes: [string, string][], o: { multi?: boolean; desmarca?: boolean; get: () => any; set: (v: any) => void }) {
+    el.innerHTML = '';
+    const atualizar = () => [...el.children].forEach((c, i) =>
+      c.setAttribute('aria-pressed', String(o.multi ? o.get().includes(opcoes[i][0]) : o.get() === opcoes[i][0])));
+    opcoes.forEach(([valor, rotulo]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'dp-chip'; b.textContent = rotulo;
+      b.onclick = () => {
+        if (o.multi) { const a: string[] = o.get(); o.set(a.includes(valor) ? a.filter((x) => x !== valor) : [...a, valor]); }
+        else o.set(o.get() === valor && o.desmarca ? '' : valor);
+        atualizar();
+      };
+      el.appendChild(b);
+    });
+    atualizar();
+  }
+
+  // ---------------- estado ----------------
+  let convites: Convite[] = [];
+  let presencas: Record<string, Presenca> = {};
+  const filtro = { lugar: '', dia: 'qualquer', tipos: [] as string[] };
+
+  async function carregar() {
+    const [r1, r2] = await Promise.all([
+      supabase.from('procura_dupla')
+        .select('id, oficial, nome, ambiente, lugar, saindo_de, data, hora, tipos, nivel, equipamento, carona, contato_tipo, contato, recado, foto_url, fechado')
+        .gte('data', iso(hoje)).order('data').order('hora').limit(500),
+      supabase.rpc('dupla_presencas_publicas'),
+    ]);
+    if (r1.error) throw r1.error;
+    convites = (r1.data as Convite[]).map((c) => ({ ...c, hora: c.hora.slice(0, 5) }));
+    presencas = {};
+    for (const p of (r2.data ?? []) as { convite_id: string; total: number; nomes: string[] }[]) presencas[p.convite_id] = { total: p.total, nomes: p.nomes };
+    // limpa do aparelho o que já saiu do ar
+    const ids = new Set(convites.map((c) => c.id));
+    for (const id of Object.keys(vou)) if (!ids.has(id)) delete vou[id];
+    gravar(K.vou, vou);
+  }
+
+  // ---------------- filtros ----------------
+  function opcoesSelect(ambiente: Ambiente) {
+    return LUGARES[ambiente].map((g) => `<optgroup label="${esc(g.grupo)}">${g.nomes.map((n) => `<option>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+  }
+  $('dp-f-lugar').innerHTML = '<option value="">📍 Todos os lugares</option><option value="@academia">🏢 Qualquer academia</option><option value="@rocha">⛰️ Qualquer rocha</option>'
+    + `<optgroup label="── Academias ──"></optgroup>${opcoesSelect('academia')}<optgroup label="── Rocha ──"></optgroup>${opcoesSelect('rocha')}`;
+  $<HTMLSelectElement>('dp-f-lugar').onchange = (e) => { filtro.lugar = (e.target as HTMLSelectElement).value; render(); };
+  function montarFiltros() {
+    montarChips($('dp-f-dia'), [['qualquer', 'Qualquer dia'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['fds', 'Fim de semana']],
+      { get: () => filtro.dia, set: (v) => { filtro.dia = v; render(); } });
+    montarChips($('dp-f-tipo'), TIPOS.map((t) => [t, t]), { multi: true, get: () => filtro.tipos, set: (v) => { filtro.tipos = v; render(); } });
+  }
+  function limparFiltros() { filtro.lugar = ''; filtro.dia = 'qualquer'; filtro.tipos = []; $<HTMLSelectElement>('dp-f-lugar').value = ''; montarFiltros(); }
+  montarFiltros();
+
+  function passaFiltro(c: Convite) {
+    const n = diffDias(c.data);
+    if (n < 0) return false;
+    if (!c.oficial && denunciados.includes(c.id)) return false;
+    if (filtro.lugar.startsWith('@')) { if (c.ambiente !== filtro.lugar.slice(1)) return false; }
+    else if (filtro.lugar && c.lugar !== filtro.lugar) return false;
+    if (filtro.dia === 'hoje' && n !== 0) return false;
+    if (filtro.dia === 'amanha' && n !== 1) return false;
+    if (filtro.dia === 'fds') { const w = deIso(c.data).getDay(); if (!(w === 0 || w === 6) || n > 7) return false; }
+    if (filtro.tipos.length && !c.tipos.some((t) => filtro.tipos.includes(t))) return false;
+    return true;
+  }
+
+  // ---------------- cards ----------------
+  function linkContato(c: Convite) {
+    if (c.contato_tipo === 'whatsapp') {
+      const msg = `Oi, ${c.nome}! Vi no Climbeiros que você vai escalar (${c.lugar}) ${rotuloDia(c.data, true)} às ${c.hora}. Bora junto?`;
+      return `<a class="dp-botao dp-botao--zap" target="_blank" rel="noopener" href="https://wa.me/55${encodeURIComponent(c.contato ?? '')}?text=${encodeURIComponent(msg)}">Chamar no WhatsApp</a>`;
+    }
+    return `<a class="dp-botao dp-botao--insta" target="_blank" rel="noopener" href="https://ig.me/m/${encodeURIComponent(c.contato ?? '')}">Chamar no Instagram</a>`;
+  }
+  const tags = (c: Convite) => `<div class="dp-tags">
+      ${c.ambiente === 'rocha' && !c.oficial ? '<span class="dp-tag dp-tag--rocha">Rocha</span>' : ''}
+      ${c.tipos.map((t) => `<span class="dp-tag dp-tag--tipo">${esc(t)}</span>`).join('')}
+      ${c.carona.map((x) => `<span class="dp-tag dp-tag--carona">${esc(x)}</span>`).join('')}
+      ${c.nivel ? `<span class="dp-tag">${esc(c.nivel)}</span>` : ''}
+      ${c.equipamento.map((e) => `<span class="dp-tag dp-tag--equip">${esc(e)}</span>`).join('')}
+    </div>`;
+
+  function card(c: Convite) {
+    if (c.oficial) return cardOficial(c);
+    const meu = c.id in meus;
+    const avatar = c.foto_url ? `<img src="${esc(c.foto_url)}" alt="" loading="lazy">` : esc(c.nome.trim()[0]?.toUpperCase() ?? '?');
+    const selo = c.fechado ? '<span class="dp-selo dp-selo--fechado">Dupla fechada</span>' : meu ? '<span class="dp-selo">Seu convite</span>' : '';
+    let acoes = '';
+    if (meu) acoes = (c.fechado ? '' : `<button class="dp-botao dp-botao--peq" data-acao="fechar" data-id="${c.id}">✓ Achei dupla</button>`)
+      + `<button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="apagar" data-id="${c.id}">Apagar</button>`;
+    else if (!c.fechado) acoes = linkContato(c);
+    return `<article class="dp-card${meu ? ' meu' : ''}${c.fechado ? ' fechado' : ''}" id="dp-${c.id}">
+      <div class="dp-card-topo">
+        <div class="dp-avatar">${avatar}</div>
+        <div><div class="dp-nome">${esc(c.nome)}${selo}</div>
+          <div class="dp-local">${c.ambiente === 'rocha' ? '⛰️' : '📍'} ${esc(c.lugar)}</div>
+          ${c.saindo_de ? `<div class="dp-saida">🚗 Saindo de ${esc(c.saindo_de)}</div>` : ''}</div>
+        <div class="dp-hora">${esc(c.hora)}</div>
+      </div>
+      ${tags(c)}
+      ${c.recado ? `<p class="dp-recado">“${esc(c.recado)}”</p>` : ''}
+      ${acoes ? `<div class="dp-acoes">${acoes}</div>` : ''}
+      ${!meu && !c.fechado ? `<button class="dp-denunciar" data-acao="denunciar" data-id="${c.id}">⚑ Denunciar</button>` : ''}
+    </article>`;
+  }
+
+  function totalVao(c: Convite) { return presencas[c.id]?.total ?? 0; }
+  function cardOficial(c: Convite) {
+    const eu = vou[c.id];
+    const p = presencas[c.id] ?? { total: 0, nomes: [] };
+    // meu nome já vem na lista do banco; tiro uma ocorrência pra mostrar como "Você"
+    const nomes = [...p.nomes];
+    if (eu && eu.mostrar) { const i = nomes.indexOf(eu.nome.split(' ')[0]); if (i >= 0) nomes.splice(i, 1); }
+    const chips = nomes.map((n) => `<span class="dp-pessoa"><i>${esc(n[0]?.toUpperCase())}</i>${esc(n)}</span>`);
+    if (eu && eu.mostrar) chips.unshift(`<span class="dp-pessoa eu"><i>${esc(eu.nome[0]?.toUpperCase())}</i>Você</span>`);
+    const outros = p.total - p.nomes.length;
+    const lista = p.total
+      ? `<div class="dp-quem-vai"><strong>👥 ${p.total} ${p.total === 1 ? 'pessoa vai' : 'pessoas vão'}</strong>
+          <div class="dp-pessoas">${chips.join('')}${outros > 0 ? `<span class="dp-mais">${chips.length ? 'e mais' : ''} ${outros} ${chips.length ? '' : outros === 1 ? 'pessoa' : 'pessoas'}</span>` : ''}</div></div>`
+      : `<div class="dp-quem-vai"><strong>👥 Seja a primeira pessoa a confirmar!</strong></div>`;
+    return `<article class="dp-card dp-card--oficial" id="dp-${c.id}">
+      <div class="dp-oficial-selo">🧗 Encontro Climbeiros</div>
+      <div class="dp-card-topo">
+        <div class="dp-avatar">C</div>
+        <div><div class="dp-nome">${esc(c.nome)}</div><div class="dp-local">${c.ambiente === 'rocha' ? '⛰️' : '📍'} ${esc(c.lugar)}</div></div>
+        <div class="dp-hora">${esc(c.hora)}</div>
+      </div>
+      ${tags(c)}
+      ${c.recado ? `<p class="dp-recado">${esc(c.recado)}</p>` : ''}
+      ${lista}
+      <div class="dp-acoes">${eu
+        ? `<button class="dp-botao" style="background:var(--verde-escuro)" disabled>✓ Você vai!</button><button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="naovou" data-id="${c.id}">Não vou mais</button>`
+        : `<button class="dp-botao" data-acao="vou" data-id="${c.id}">Eu vou também!</button>`}</div>
+    </article>`;
+  }
+
+  function avisoEncontro() {
+    const e = convites.filter((c) => c.oficial && diffDias(c.data) >= 0)[0];
+    if (!e) return '';
+    const n = totalVao(e);
+    return `<button class="dp-aviso-encontro" data-acao="ver-encontro" data-id="${e.id}">📣 <span><b>Próximo encontro Climbeiros</b><br>${maiuscula(rotuloDia(e.data, true))} · ${esc(e.hora)} · ${esc(e.lugar)}</span><span>${n ? `${n} ${n === 1 ? 'vai' : 'vão'} →` : 'Ver →'}</span></button>`;
+  }
+
+  function render() {
+    const lista = convites.filter(passaFiltro)
+      .sort((a, b) => a.data.localeCompare(b.data) || Number(b.oficial) - Number(a.oficial) || a.hora.localeCompare(b.hora));
+    let html = avisoEncontro(), diaAtual = '';
+    for (const c of lista) {
+      if (c.data !== diaAtual) { diaAtual = c.data; html += `<h2 class="dp-dia">${rotuloDia(c.data)}</h2>`; }
+      html += card(c);
+    }
+    if (!lista.length) {
+      const algumFiltro = filtro.lugar || filtro.dia !== 'qualquer' || filtro.tipos.length;
+      html += `<div class="dp-vazio"><h3>${algumFiltro ? 'Ninguém marcou ainda' : 'Nenhum convite por enquanto'}</h3>
+        <p>${algumFiltro ? 'Ainda não tem convite com esses filtros.' : 'Ainda não tem ninguém procurando dupla.'} Que tal ser a primeira pessoa? Quem procurar depois vai te achar.</p>
+        <button class="dp-botao" data-acao="publicar-filtros">＋ ${algumFiltro ? 'Publicar com esses dados' : 'Publicar meu convite'}</button></div>`;
+    }
+    html += `<div class="dp-dica">💡 <strong>Combinado na boa:</strong> combinem o nível antes e confiram o equipamento um do outro. Na guiada, só dê segurança se você já sabe fazer. Na rocha, avise alguém pra onde vai e a que horas volta, e prefira ir com quem já conhece o setor.</div>`;
+    $('dp-resultado').innerHTML = html;
+  }
+
+  // ---------------- ações nos cards ----------------
+  $('dp-resultado').addEventListener('click', async (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-acao]');
+    if (!b) return;
+    const id = b.dataset.id ?? '';
+    const acao = b.dataset.acao;
+    if (acao === 'publicar-filtros') return abrirForm(true);
+    if (acao === 'ver-encontro') { limparFiltros(); render(); document.getElementById('dp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (acao === 'denunciar') return abrirDen(id);
+    if (acao === 'vou') return abrirVou(id);
+    if (acao === 'naovou') {
+      const eu = vou[id]; if (!eu) return;
+      b.setAttribute('disabled', '');
+      const { error } = await supabase.rpc('dupla_nao_vou', { p_id: eu.id, p_codigo: eu.codigo });
+      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tenta de novo em instantes.'); }
+      delete vou[id]; gravar(K.vou, vou);
+      await recarregar(); toast('Tudo bem! Fica pra próxima. 💛');
+      return;
+    }
+    if (acao === 'fechar' || acao === 'apagar') {
+      if (acao === 'apagar' && !confirmarApagar(b)) return;
+      b.setAttribute('disabled', '');
+      const { error } = await supabase.rpc('dupla_gerenciar', { p_id: id, p_codigo: meus[id], p_acao: acao });
+      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tenta de novo em instantes.'); }
+      if (acao === 'apagar') { delete meus[id]; gravar(K.meus, meus); }
+      await recarregar();
+      toast(acao === 'fechar' ? 'Boa escalada! 🧗 Seu convite não recebe mais chamadas.' : 'Convite apagado.');
+    }
+  });
+  // "Apagar" pede um segundo toque (sem janela do navegador)
+  function confirmarApagar(b: HTMLElement) {
+    if (b.dataset.confirma) return true;
+    b.dataset.confirma = '1'; b.textContent = 'Toque de novo pra apagar';
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.confirma; b.textContent = 'Apagar'; } }, 4000);
+    return false;
+  }
+
+  async function recarregar() {
+    try { await carregar(); render(); } catch { /* mantém o que está na tela */ }
+  }
+
+  // ---------------- janelas ----------------
+  const fundo = $('dp-fundo');
+  let fecharAtual: (() => void) | null = null;
+  function abrir(el: HTMLElement, aoFechar: () => void) {
+    el.hidden = false; fundo.classList.add('aberto'); document.body.style.overflow = 'hidden';
+    fecharAtual = () => { el.hidden = true; fundo.classList.remove('aberto'); document.body.style.overflow = ''; fecharAtual = null; aoFechar(); };
+  }
+  fundo.onclick = () => fecharAtual?.();
+  document.querySelectorAll<HTMLElement>('[data-dp-fechar]').forEach((b) => (b.onclick = () => fecharAtual?.()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharAtual?.(); });
+
+  // denúncia
+  const den = { id: '', motivo: '' };
+  function abrirDen(id: string) {
+    den.id = id; den.motivo = '';
+    const obs = $<HTMLTextAreaElement>('dp-den-obs'); obs.value = ''; obs.hidden = true; $('dp-den-erro').classList.remove('on');
+    montarChips($('dp-den-motivo'), MOTIVOS, { get: () => den.motivo, set: (v) => { den.motivo = v; $('dp-den-erro').classList.remove('on'); obs.hidden = !v; } });
+    abrir($('dp-janela-den'), () => {});
+  }
+  $('dp-den-enviar').onclick = async () => {
+    if (!den.motivo) { $('dp-den-erro').textContent = 'Escolhe um motivo'; $('dp-den-erro').classList.add('on'); return; }
+    const b = $<HTMLButtonElement>('dp-den-enviar'); b.disabled = true;
+    const { error } = await supabase.rpc('dupla_denunciar', { p_id: den.id, p_motivo: den.motivo, p_obs: $<HTMLTextAreaElement>('dp-den-obs').value });
+    b.disabled = false;
+    if (error) { $('dp-den-erro').textContent = 'Não deu certo agora. Tenta de novo em instantes.'; $('dp-den-erro').classList.add('on'); return; }
+    denunciados.push(den.id); gravar(K.den, denunciados);
+    fecharAtual?.(); render(); toast('Valeu por avisar! A equipe vai dar uma olhada. 🙏');
+  };
+
+  // eu vou também
+  let vouId = '';
+  function abrirVou(id: string) {
+    vouId = id;
+    const c = convites.find((x) => x.id === id)!;
+    $<HTMLInputElement>('dp-vou-nome').value = lembrado?.nome?.split(' ')[0] ?? '';
+    $<HTMLInputElement>('dp-vou-mostrar').checked = true; $('dp-vou-erro').classList.remove('on');
+    $('dp-vou-desc').textContent = `${maiuscula(rotuloDia(c.data, true))}, ${c.hora}, em ${c.lugar}. Coloca seu nome pra galera saber que você vai.`;
+    abrir($('dp-janela-vou'), () => {});
+  }
+  $('dp-vou-confirmar').onclick = async () => {
+    const nome = $<HTMLInputElement>('dp-vou-nome').value.trim();
+    if (!nome) { $('dp-vou-erro').textContent = 'Coloca seu nome'; $('dp-vou-erro').classList.add('on'); return; }
+    const mostrar = $<HTMLInputElement>('dp-vou-mostrar').checked;
+    const b = $<HTMLButtonElement>('dp-vou-confirmar'); b.disabled = true;
+    const { data, error } = await supabase.rpc('dupla_vou', { p_convite: vouId, p_nome: nome, p_mostrar: mostrar });
+    b.disabled = false;
+    if (error || !data) { $('dp-vou-erro').textContent = 'Não deu certo agora. Tenta de novo em instantes.'; $('dp-vou-erro').classList.add('on'); return; }
+    vou[vouId] = { id: data.id, codigo: data.codigo, nome, mostrar }; gravar(K.vou, vou);
+    fecharAtual?.(); await recarregar();
+    toast('Te vejo lá! 🙌 Se mudar de ideia, é só tocar em “Não vou mais”.');
+  };
+
+  // ---------------- formulário ----------------
+  const folha = $('dp-folha');
+  const f = { ambiente: 'academia' as Ambiente, dia: '', tipos: [] as string[], nivel: '', equip: [] as string[], carona: [] as string[],
+    contatoTipo: 'whatsapp' as 'whatsapp' | 'instagram', fotoBlob: null as Blob | null, fotoUrl: null as string | null };
+
+  function opcoesLugar() {
+    const sel = $<HTMLSelectElement>('dp-lugar'); const atual = sel.value;
+    sel.innerHTML = `<option value="">${f.ambiente === 'rocha' ? 'Escolha o pico ou setor' : 'Escolha a academia'}</option>${opcoesSelect(f.ambiente)}<option value="outro">Outro lugar…</option>`;
+    if (TODOS_LUGARES[f.ambiente].includes(atual)) sel.value = atual;
+    $('dp-lugar-outro').hidden = true;
+  }
+  $<HTMLSelectElement>('dp-lugar').onchange = (e) => { $('dp-lugar-outro').hidden = (e.target as HTMLSelectElement).value !== 'outro'; };
+
+  function trocarAmbiente(v: Ambiente) {
+    f.ambiente = v; folha.classList.toggle('rocha', v === 'rocha');
+    f.tipos = f.tipos.filter((t) => TIPOS_FORM[v].includes(t));
+    f.equip = f.equip.filter((t) => EQUIP[v].includes(t));
+    if (v !== 'rocha') f.carona = [];
+    opcoesLugar(); montarForm();
+  }
+  function ajustaContato() {
+    const i = $<HTMLInputElement>('dp-contato');
+    if (f.contatoTipo === 'whatsapp') { i.type = 'tel'; i.inputMode = 'tel'; i.placeholder = '(11) 99999-9999'; i.autocomplete = 'tel-national'; }
+    else { i.type = 'text'; i.inputMode = 'text'; i.placeholder = '@seu.usuario'; i.autocomplete = 'off'; }
+  }
+  function montarForm() {
+    montarChips($('dp-ambiente'), [['academia', '🏢 Academia'], ['rocha', '⛰️ Rocha']], { get: () => f.ambiente, set: (v) => { if (v && v !== f.ambiente) trocarAmbiente(v); } });
+    montarChips($('dp-dia'), [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['outro', 'Outro dia']], { get: () => f.dia, set: (v) => { f.dia = v; $('dp-data').hidden = v !== 'outro'; } });
+    montarChips($('dp-tipos'), TIPOS_FORM[f.ambiente].map((t) => [t, t]), { multi: true, get: () => f.tipos, set: (v) => (f.tipos = v) });
+    montarChips($('dp-nivel'), NIVEIS.map((t) => [t, t]), { desmarca: true, get: () => f.nivel, set: (v) => (f.nivel = v) });
+    montarChips($('dp-equip'), EQUIP[f.ambiente].map((t) => [t, t]), { multi: true, get: () => f.equip, set: (v) => (f.equip = v) });
+    montarChips($('dp-carona'), CARONA.map((t) => [t, t]), { multi: true, get: () => f.carona, set: (v) => (f.carona = v) });
+    montarChips($('dp-contato-tipo'), [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']], { get: () => f.contatoTipo, set: (v) => { if (v) { f.contatoTipo = v; ajustaContato(); } } });
+    ajustaContato();
+  }
+
+  function mostrarFoto(src: string | null) {
+    const p = $('dp-foto-prev'); p.hidden = !src;
+    if (src) p.querySelector('img')!.src = src;
+  }
+
+  function abrirForm(usarFiltros = false) {
+    $<HTMLFormElement>('dp-form').reset(); $<HTMLInputElement>('dp-lembrar').checked = true;
+    Object.assign(f, { ambiente: 'academia', dia: '', tipos: [], nivel: '', equip: [], carona: [], contatoTipo: 'whatsapp', fotoBlob: null, fotoUrl: null });
+    $('dp-data').hidden = true; $('dp-cont').textContent = '0';
+    $<HTMLInputElement>('dp-data').min = iso(hoje); $<HTMLInputElement>('dp-data').max = iso(addDias(60));
+    document.querySelectorAll('.dp-campo.com-erro').forEach((c) => c.classList.remove('com-erro'));
+    $('dp-erro-envio').classList.remove('on'); $('dp-erro-foto').classList.remove('on');
+    mostrarFoto(null);
+    if (lembrado) {
+      $<HTMLInputElement>('dp-nome').value = lembrado.nome; f.contatoTipo = lembrado.contato_tipo;
+      $<HTMLInputElement>('dp-contato').value = lembrado.contato; f.fotoUrl = lembrado.foto_url; mostrarFoto(lembrado.foto_url);
+    }
+    let lugarFiltro = '';
+    if (usarFiltros && filtro.lugar) {
+      if (filtro.lugar.startsWith('@')) f.ambiente = filtro.lugar.slice(1) as Ambiente;
+      else { f.ambiente = TODOS_LUGARES.rocha.includes(filtro.lugar) ? 'rocha' : 'academia'; lugarFiltro = filtro.lugar; }
+    }
+    folha.classList.toggle('rocha', f.ambiente === 'rocha');
+    $<HTMLSelectElement>('dp-lugar').value = ''; opcoesLugar();
+    if (lugarFiltro) $<HTMLSelectElement>('dp-lugar').value = lugarFiltro;
+    if (usarFiltros) {
+      if (filtro.dia === 'hoje' || filtro.dia === 'amanha') f.dia = filtro.dia;
+      f.tipos = filtro.tipos.filter((t) => TIPOS_FORM[f.ambiente].includes(t));
+    }
+    montarForm();
+    abrir(folha, () => {});
+    folha.scrollTop = 0;
+  }
+  document.querySelectorAll<HTMLElement>('[data-dp-publicar]').forEach((b) => (b.onclick = () => abrirForm(false)));
+
+  // some o aviso de erro assim que a pessoa mexe no campo
+  $('dp-form').addEventListener('input', (e) => (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'));
+  $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'); });
+  $<HTMLTextAreaElement>('dp-recado').oninput = (e) => ($('dp-cont').textContent = String((e.target as HTMLTextAreaElement).value.length));
+
+  // Foto: corta no centro em quadrado de 400 px (JPEG), pra bolinha do card.
+  async function fotoQuadrada(arquivo: File): Promise<Blob | null> {
+    try {
+      const bmp = await createImageBitmap(arquivo);
+      const lado = Math.min(bmp.width, bmp.height);
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 400;
+      canvas.getContext('2d')!.drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 400, 400);
+      bmp.close?.();
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
+      canvas.width = canvas.height = 0;
+      return blob;
+    } catch { return null; }
+  }
+  const erroFoto = (t: string) => { const e = $('dp-erro-foto'); e.textContent = t; e.classList.add('on'); };
+  $<HTMLInputElement>('dp-foto').onchange = async (e) => {
+    const input = e.target as HTMLInputElement; const arq = input.files?.[0]; input.value = '';
+    $('dp-erro-foto').classList.remove('on');
+    if (!arq) return;
+    if (/hei[cf]/i.test(arq.type) || /\.hei[cf]$/i.test(arq.name)) return erroFoto('Essa foto está em HEIC (formato do iPhone). Tira um print dela e escolhe o print 🙂');
+    if (arq.size > 15 * 1024 * 1024) return erroFoto('Essa foto é muito grande. Escolhe outra (até 15 MB).');
+    const blob = await fotoQuadrada(arq);
+    if (!blob) return erroFoto('Não consegui abrir essa foto. Tenta outra, ou um print dela.');
+    f.fotoBlob = blob; f.fotoUrl = null; mostrarFoto(URL.createObjectURL(blob));
+  };
+  $('dp-foto-tirar').onclick = () => { f.fotoBlob = null; f.fotoUrl = null; mostrarFoto(null); };
+
+  function faltas(): [string, string?][] {
+    const erros: [string, string?][] = [];
+    if (!$<HTMLInputElement>('dp-nome').value.trim()) erros.push(['nome']);
+    const lugar = $<HTMLSelectElement>('dp-lugar').value;
+    if (!lugar || (lugar === 'outro' && $<HTMLInputElement>('dp-lugar-outro').value.trim().length < 2)) erros.push(['lugar']);
+    const data = $<HTMLInputElement>('dp-data').value;
+    if (!f.dia || !$<HTMLInputElement>('dp-hora').value || (f.dia === 'outro' && !data)) erros.push(['quando', 'Falta o dia ou o horário']);
+    else if (f.dia === 'outro' && (data < iso(hoje) || data > iso(addDias(60)))) erros.push(['quando', 'Escolhe um dia entre hoje e os próximos 2 meses']);
+    if (!f.tipos.length) erros.push(['tipos']);
+    const c = $<HTMLInputElement>('dp-contato').value.trim();
+    if (f.contatoTipo === 'whatsapp') {
+      let n = c.replace(/\D/g, ''); if (/^55\d{10,11}$/.test(n)) n = n.slice(2);
+      if (n.length < 10 || n.length > 11) erros.push(['contato', c ? 'Confere o número com DDD (ex.: 11 99999-9999)' : 'Coloca seu WhatsApp com DDD']);
+    } else if (!/^@?[A-Za-z0-9._]{1,30}$/.test(c)) erros.push(['contato', c ? 'Confere seu @ (só letras, números, ponto e _)' : 'Coloca seu @ do Instagram']);
+    return erros;
+  }
+
+  const MSG_ERRO: Record<string, string> = {
+    data_invalida: 'Escolhe um dia entre hoje e os próximos 2 meses.',
+    whatsapp_invalido: 'Confere o número do WhatsApp com DDD.',
+    instagram_invalido: 'Confere o @ do Instagram.',
+    limite_diario: 'Você já publicou muitos convites hoje. Tenta de novo amanhã 🙂',
+  };
+
+  $<HTMLFormElement>('dp-form').onsubmit = async (e) => {
+    e.preventDefault();
+    document.querySelectorAll('.dp-campo.com-erro').forEach((c) => c.classList.remove('com-erro'));
+    $('dp-erro-envio').classList.remove('on');
+    const erros = faltas();
+    if (erros.length) {
+      for (const [campo, msg] of erros) {
+        const el = document.querySelector<HTMLElement>(`[data-campo="${campo}"]`)!; el.classList.add('com-erro');
+        if (msg) el.querySelector('.dp-erro')!.textContent = msg;
+      }
+      document.querySelector(`[data-campo="${erros[0][0]}"]`)!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const botao = $<HTMLButtonElement>('dp-enviar'); botao.disabled = true; botao.textContent = 'Publicando…';
+    try {
+      // foto nova: sobe pro bucket fotos-dupla
+      if (f.fotoBlob) {
+        const caminho = `${crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)}.jpg`;
+        const up = await supabase.storage.from('fotos-dupla').upload(caminho, f.fotoBlob, { contentType: 'image/jpeg' });
+        if (!up.error) f.fotoUrl = supabase.storage.from('fotos-dupla').getPublicUrl(caminho).data.publicUrl;
+      }
+      const lugarSel = $<HTMLSelectElement>('dp-lugar').value;
+      const lugar = lugarSel === 'outro' ? $<HTMLInputElement>('dp-lugar-outro').value.trim() : lugarSel;
+      const data = f.dia === 'hoje' ? iso(hoje) : f.dia === 'amanha' ? iso(addDias(1)) : $<HTMLInputElement>('dp-data').value;
+      const contatoBruto = $<HTMLInputElement>('dp-contato').value.trim();
+      const nome = $<HTMLInputElement>('dp-nome').value.trim();
+      const { data: r, error } = await supabase.rpc('dupla_publicar', {
+        p_nome: nome, p_ambiente: f.ambiente, p_lugar: lugar,
+        p_saindo_de: f.ambiente === 'rocha' ? $<HTMLInputElement>('dp-saida').value.trim() : null,
+        p_data: data, p_hora: $<HTMLInputElement>('dp-hora').value, p_tipos: f.tipos, p_nivel: f.nivel || null,
+        p_equipamento: f.equip, p_carona: f.carona, p_contato_tipo: f.contatoTipo, p_contato: contatoBruto,
+        p_recado: $<HTMLTextAreaElement>('dp-recado').value.trim() || null, p_foto_url: f.fotoUrl,
+      });
+      if (error || !r) {
+        const chave = Object.keys(MSG_ERRO).find((k) => error?.message?.includes(k));
+        const el = $('dp-erro-envio'); el.textContent = chave ? MSG_ERRO[chave] : 'Não deu certo agora. Confere sua internet e tenta de novo.'; el.classList.add('on');
+        return;
+      }
+      meus[r.id] = r.codigo; gravar(K.meus, meus);
+      if ($<HTMLInputElement>('dp-lembrar').checked) { lembrado = { nome, contato_tipo: f.contatoTipo, contato: contatoBruto, foto_url: f.fotoUrl }; gravar(K.lembrar, lembrado); }
+      else { lembrado = null; try { localStorage.removeItem(K.lembrar); } catch { /* */ } }
+      fecharAtual?.();
+      limparFiltros();
+      await recarregar();
+      setTimeout(() => document.getElementById('dp-' + r.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+      toast('Seu convite tá no ar! 🎉 Agora é só esperar te chamarem.');
+    } finally {
+      botao.disabled = false; botao.textContent = 'Publicar convite';
+    }
+  };
+
+  // ---------------- início ----------------
+  carregar().then(render).catch(() => {
+    $('dp-resultado').innerHTML = '<p class="dp-falha">Não consegui carregar os convites agora. Confere sua internet e recarrega a página.</p>';
+  });
+</script>
