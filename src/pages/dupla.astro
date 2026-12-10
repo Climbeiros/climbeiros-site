@@ -47,10 +47,12 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   <section class="dp-pagina">
     <div class="container dp-wrap">
       <div class="dp-acoes-topo">
-        <button type="button" class="dp-botao" data-dp-publicar>＋ Quero achar alguém</button>
+        <a href="#lista" class="dp-botao dp-botao--verde" data-dp-procurar>🔍 Procurar quem vai</a>
+        <button type="button" class="dp-botao" data-dp-publicar>＋ Publicar meu convite</button>
       </div>
 
       <div class="dp-filtros" id="lista">
+        <p class="dp-filtros-titulo">🔍 Quem já marcou de ir? Filtre por lugar, dia e tipo</p>
         <select id="dp-f-lugar" aria-label="Onde"></select>
         <div class="dp-linha-chips" id="dp-f-dia"></div>
         <div class="dp-linha-chips" id="dp-f-tipo"></div>
@@ -95,8 +97,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         <span class="dp-rotulo">Quando</span>
         <div class="dp-chips" id="dp-dia"></div>
         <div class="dp-duas">
-          <input type="date" id="dp-data" aria-label="Data" hidden />
-          <input type="time" id="dp-hora" aria-label="Horário" step="900" />
+          <label class="dp-mini" id="dp-data-bloco" hidden>Dia<input type="date" id="dp-data" /></label>
+          <label class="dp-mini">Horário<input type="time" id="dp-hora" step="900" /></label>
         </div>
         <div class="dp-erro">Falta o dia ou o horário</div>
       </div>
@@ -185,7 +187,18 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 <style is:global>
   .dp-pagina { background: #fbf6e6; padding: 18px 0 110px; }
   .dp-wrap { max-width: 760px; }
-  .dp-acoes-topo { display: flex; justify-content: flex-start; margin-bottom: 14px; }
+  .dp-acoes-topo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; max-width: 760px; }
+  .dp-acoes-topo .dp-botao { flex: 1 1 210px; }
+  .dp-botao--verde { background: var(--verde-escuro); }
+  #lista { scroll-margin-top: 90px; }
+  .dp-filtros-titulo { margin: 0 0 8px; font-weight: 600; color: var(--verde-escuro); }
+  .dp-grade { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+  .dp-grade .dp-card { margin-bottom: 0; }
+  @media (min-width: 900px) {
+    .dp-wrap { max-width: 1140px; }
+    .dp-filtros { max-width: 760px; }
+    .dp-grade { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  }
   .dp-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px;
     padding: 12px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; background: var(--laranja); color: #fff;
     text-decoration: none; min-height: 48px; font-family: inherit; }
@@ -286,7 +299,10 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   .dp-folha textarea, .dp-janela textarea { resize: vertical; min-height: 70px; }
   #dp-lugar, #dp-lugar-outro, #dp-contato { margin-top: 10px; }
   .dp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .dp-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .dp-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+  .dp-mini { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: #6b5d4d; min-width: 0; }
+  .dp-mini[hidden] { display: none; }
+  .dp-folha input[type=date], .dp-folha input[type=time] { min-width: 0; max-width: 100%; min-height: 48px; -webkit-appearance: none; appearance: none; }
   .dp-erro { color: var(--laranja); font-size: .85rem; font-weight: 600; margin-top: 6px; display: none; }
   .dp-campo.com-erro .dp-erro, .dp-erro.on { display: block; }
   .dp-campo.com-erro input, .dp-campo.com-erro select { border-color: var(--laranja); }
@@ -525,9 +541,10 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       .sort((a, b) => a.data.localeCompare(b.data) || Number(b.oficial) - Number(a.oficial) || a.hora.localeCompare(b.hora));
     let html = avisoEncontro(), diaAtual = '';
     for (const c of lista) {
-      if (c.data !== diaAtual) { diaAtual = c.data; html += `<h2 class="dp-dia">${rotuloDia(c.data)}</h2>`; }
+      if (c.data !== diaAtual) { if (diaAtual) html += '</div>'; diaAtual = c.data; html += `<h2 class="dp-dia">${rotuloDia(c.data)}</h2><div class="dp-grade">`; }
       html += card(c);
     }
+    if (diaAtual) html += '</div>';
     if (!lista.length) {
       const algumFiltro = filtro.lugar || filtro.dia !== 'qualquer' || filtro.tipos.length;
       html += `<div class="dp-vazio"><h3>${algumFiltro ? 'Ninguém marcou ainda' : 'Nenhum convite por enquanto'}</h3>
@@ -658,7 +675,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
   function montarForm() {
     montarChips($('dp-ambiente'), [['academia', '🏢 Academia'], ['rocha', '⛰️ Rocha']], { get: () => f.ambiente, set: (v) => { if (v && v !== f.ambiente) trocarAmbiente(v); } });
-    montarChips($('dp-dia'), [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['outro', 'Outro dia']], { get: () => f.dia, set: (v) => { f.dia = v; $('dp-data').hidden = v !== 'outro'; } });
+    montarChips($('dp-dia'), [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['outro', 'Outro dia']], { get: () => f.dia, set: (v) => { f.dia = v; $('dp-data-bloco').hidden = v !== 'outro'; } });
     montarChips($('dp-tipos'), TIPOS_FORM[f.ambiente].map((t) => [t, t]), { multi: true, get: () => f.tipos, set: (v) => (f.tipos = v) });
     montarChips($('dp-nivel'), NIVEIS.map((t) => [t, t]), { desmarca: true, get: () => f.nivel, set: (v) => (f.nivel = v) });
     montarChips($('dp-equip'), EQUIP[f.ambiente].map((t) => [t, t]), { multi: true, get: () => f.equip, set: (v) => (f.equip = v) });
@@ -675,7 +692,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   function abrirForm(usarFiltros = false) {
     $<HTMLFormElement>('dp-form').reset(); $<HTMLInputElement>('dp-lembrar').checked = true;
     Object.assign(f, { ambiente: 'academia', dia: '', tipos: [], nivel: '', equip: [], carona: [], contatoTipo: 'whatsapp', fotoBlob: null, fotoUrl: null });
-    $('dp-data').hidden = true; $('dp-cont').textContent = '0';
+    $('dp-data-bloco').hidden = true; $('dp-cont').textContent = '0';
     $<HTMLInputElement>('dp-data').min = iso(hoje); $<HTMLInputElement>('dp-data').max = iso(addDias(60));
     document.querySelectorAll('.dp-campo.com-erro').forEach((c) => c.classList.remove('com-erro'));
     $('dp-erro-envio').classList.remove('on'); $('dp-erro-foto').classList.remove('on');
@@ -701,6 +718,9 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     folha.scrollTop = 0;
   }
   document.querySelectorAll<HTMLElement>('[data-dp-publicar]').forEach((b) => (b.onclick = () => abrirForm(false)));
+  document.querySelector<HTMLElement>('[data-dp-procurar]')!.onclick = (e) => {
+    e.preventDefault(); $('lista').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('dp-f-lugar').focus({ preventScroll: true }), 450);
+  };
 
   // some o aviso de erro assim que a pessoa mexe no campo
   $('dp-form').addEventListener('input', (e) => (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'));
