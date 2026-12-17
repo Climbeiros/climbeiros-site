@@ -184,6 +184,19 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     </div>
   </div>
 
+  <!-- Nome de quem chama (pra se apresentar na mensagem do WhatsApp) -->
+  <div class="dp-janela" id="dp-janela-nome" role="dialog" aria-modal="true" aria-labelledby="dp-titulo-nome" hidden>
+    <h2 id="dp-titulo-nome">Como você se chama?</h2>
+    <p>Pra se apresentar na mensagem.</p>
+    <input type="text" id="dp-nome-zap" maxlength="40" placeholder="Seu nome" autocomplete="given-name" />
+    <div class="dp-erro" id="dp-nome-zap-erro">Coloca seu nome</div>
+    <label class="dp-lembrar"><input type="checkbox" id="dp-nome-zap-lembrar" checked /> Lembrar meu nome neste aparelho</label>
+    <div class="dp-janela-acoes">
+      <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
+      <button type="button" class="dp-botao dp-botao--peq dp-botao--zap" id="dp-nome-zap-ok">Abrir WhatsApp</button>
+    </div>
+  </div>
+
   <div class="dp-toast" id="dp-toast" role="status"></div>
 </Layout>
 
@@ -481,10 +494,44 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
 
   // ---------------- cards ----------------
+  // Mensagem do WhatsApp: quem chama se apresenta. O nome vem do "Lembrar" do formulário
+  // ou é pedido uma vez numa janelinha (e fica guardado neste aparelho).
+  const K_NOME = 'climbeiros:dupla:nome';
+  const meuNome = () => (lembrado?.nome || ler<string>(K_NOME, '') || '').trim();
+  function urlZap(c: Convite, nome: string) {
+    const msg = `Oi, ${c.nome}! ${nome ? `Meu nome é ${nome} 👋 ` : ''}Vi no Climbeiros que você vai escalar ${rotuloDia(c.data, true)} às ${c.hora} (${c.lugar}). Bora junto?`;
+    return `https://wa.me/55${encodeURIComponent(c.contato ?? '')}?text=${encodeURIComponent(msg)}`;
+  }
+  let zapPendente: Convite | null = null;
+  document.addEventListener('click', (ev) => {
+    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>('a[data-zap]');
+    if (!a) return;
+    const c = convites.find((x) => x.id === a.dataset.zap);
+    if (!c) return;
+    ev.preventDefault();
+    const nome = meuNome();
+    if (nome) { window.open(urlZap(c, nome), '_blank', 'noopener'); return; }
+    zapPendente = c;
+    $<HTMLInputElement>('dp-nome-zap').value = ''; $('dp-nome-zap-erro').classList.remove('on');
+    const anterior = fecharAtual; const janela = $('dp-janela-nome');
+    janela.hidden = false; fundo.classList.add('aberto'); document.body.style.overflow = 'hidden';
+    fecharAtual = () => {
+      janela.hidden = true; fecharAtual = anterior;
+      if (!anterior) { fundo.classList.remove('aberto'); document.body.style.overflow = ''; }
+    };
+    setTimeout(() => $('dp-nome-zap').focus(), 50);
+  });
+  $('dp-nome-zap-ok').onclick = () => {
+    const nome = $<HTMLInputElement>('dp-nome-zap').value.trim();
+    if (!nome) { $('dp-nome-zap-erro').classList.add('on'); return; }
+    if ($<HTMLInputElement>('dp-nome-zap-lembrar').checked) gravar(K_NOME, nome);
+    const c = zapPendente; fecharAtual?.();
+    if (c) window.open(urlZap(c, nome), '_blank', 'noopener');
+  };
+
   function linkContato(c: Convite) {
     if (c.contato_tipo === 'whatsapp') {
-      const msg = `Oi, ${c.nome}! Vi no Climbeiros que você vai escalar (${c.lugar}) ${rotuloDia(c.data, true)} às ${c.hora}. Bora junto?`;
-      return `<a class="dp-botao dp-botao--zap" target="_blank" rel="noopener" href="https://wa.me/55${encodeURIComponent(c.contato ?? '')}?text=${encodeURIComponent(msg)}">Chamar no WhatsApp</a>`;
+      return `<a class="dp-botao dp-botao--zap" target="_blank" rel="noopener" data-zap="${c.id}" href="${urlZap(c, meuNome())}">Chamar no WhatsApp</a>`;
     }
     return `<a class="dp-botao dp-botao--insta" target="_blank" rel="noopener" href="https://ig.me/m/${encodeURIComponent(c.contato ?? '')}">Chamar no Instagram</a>`;
   }
