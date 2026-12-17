@@ -553,7 +553,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const selo = c.fechado ? '<span class="dp-selo dp-selo--fechado">Dupla fechada</span>' : meu ? '<span class="dp-selo">Seu convite</span>'
       : mt ? `<span class="dp-selo dp-selo--match">🎯 ${mt.forte ? 'Match forte' : 'Match'} com seu convite</span>` : '';
     let acoes = '';
-    if (meu) acoes = (c.fechado ? '' : `<button class="dp-botao dp-botao--peq" data-acao="fechar" data-id="${c.id}">✓ Achei dupla</button>`)
+    if (meu) acoes = (c.fechado ? '' : `<button class="dp-botao dp-botao--peq" data-acao="fechar" data-id="${c.id}">✓ Achei dupla</button><button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="mudar" data-id="${c.id}">✏️ Mudar</button>`)
       + `<button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="apagar" data-id="${c.id}">Apagar</button>`;
     else if (!c.fechado) acoes = linkContato(c);
     return `<article class="dp-card${meu ? ' meu' : ''}${c.fechado ? ' fechado' : ''}${mt ? ' dp-card--match' : ''}" id="dp-${c.id}">
@@ -709,6 +709,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       el?.classList.add('dp-piscar'); setTimeout(() => el?.classList.remove('dp-piscar'), 2600);
       return;
     }
+    if (acao === 'mudar') { const c = convites.find((x) => x.id === id); if (c) abrirForm(false, c); return; }
     if (acao === 'denunciar') return abrirDen(id);
     if (acao === 'vou') return abrirVou(id);
     if (acao === 'naovou') {
@@ -835,7 +836,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     if (src) p.querySelector('img')!.src = src;
   }
 
-  function abrirForm(usarFiltros = false) {
+  function abrirForm(usarFiltros = false, base?: Convite) {
     $<HTMLFormElement>('dp-form').reset(); $<HTMLInputElement>('dp-lembrar').checked = true;
     Object.assign(f, { ambiente: 'academia', dia: '', tipos: [], nivel: '', equip: [], carona: [], contatoTipo: 'whatsapp', fotoBlob: null, fotoUrl: null });
     $('dp-data-bloco').hidden = true; $('dp-cont').textContent = '0';
@@ -859,6 +860,26 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     if (usarFiltros) {
       if (filtro.dia === 'hoje' || filtro.dia === 'amanha') f.dia = filtro.dia;
       f.tipos = filtro.tipos.filter((t) => TIPOS_FORM[f.ambiente].includes(t));
+    }
+    // "Mudar": formulário já preenchido com o convite; ao salvar, publica o novo e apaga o antigo.
+    editando = base?.id ?? null;
+    $('dp-titulo-form').textContent = base ? 'Mudar convite' : 'Procurando dupla';
+    $('dp-enviar').textContent = textoBotao();
+    if (base) {
+      f.ambiente = base.ambiente; folha.classList.toggle('rocha', base.ambiente === 'rocha'); opcoesLugar();
+      const sel = $<HTMLSelectElement>('dp-lugar');
+      if (TODOS_LUGARES[base.ambiente].includes(base.lugar)) sel.value = base.lugar;
+      else { sel.value = 'outro'; $('dp-lugar-outro').hidden = false; $<HTMLInputElement>('dp-lugar-outro').value = base.lugar; }
+      $<HTMLInputElement>('dp-nome').value = base.nome;
+      $<HTMLInputElement>('dp-saida').value = base.saindo_de ?? '';
+      const n = diffDias(base.data);
+      f.dia = n === 0 ? 'hoje' : n === 1 ? 'amanha' : 'outro';
+      $<HTMLInputElement>('dp-data').value = base.data; $('dp-data-bloco').hidden = f.dia !== 'outro';
+      $<HTMLInputElement>('dp-hora').value = base.hora;
+      f.tipos = [...base.tipos]; f.nivel = base.nivel ?? ''; f.equip = [...base.equipamento]; f.carona = [...base.carona];
+      if (base.contato_tipo) { f.contatoTipo = base.contato_tipo; $<HTMLInputElement>('dp-contato').value = base.contato_tipo === 'instagram' ? '@' + base.contato : (base.contato ?? ''); }
+      $<HTMLTextAreaElement>('dp-recado').value = base.recado ?? ''; $('dp-cont').textContent = String((base.recado ?? '').length);
+      f.fotoUrl = base.foto_url; f.fotoBlob = null; mostrarFoto(base.foto_url);
     }
     montarForm();
     atualizarMatchForm();
@@ -928,6 +949,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
 
   // Já tenho convite no mesmo dia (deste aparelho ou com o mesmo contato)? Pede confirmação antes de publicar outro.
+  let editando: string | null = null;
+  const textoBotao = () => (editando ? 'Salvar alterações' : 'Publicar convite');
   let confirmouDuplicado = false;
   function contatoNormal(tipo: string, v: string) {
     if (tipo === 'whatsapp') { let n = v.replace(/\D/g, ''); if (/^55\d{10,11}$/.test(n)) n = n.slice(2); return n; }
@@ -935,12 +958,12 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
   function convitesMeusNoDia(data: string) {
     const contato = contatoNormal(f.contatoTipo, $<HTMLInputElement>('dp-contato').value);
-    return convites.filter((c) => !c.oficial && !c.fechado && c.data === data
+    return convites.filter((c) => !c.oficial && !c.fechado && c.id !== editando && c.data === data
       && (c.id in meus || (c.contato_tipo === f.contatoTipo && c.contato === contato)));
   }
   function resetarDuplicado() {
     if (!confirmouDuplicado) return;
-    confirmouDuplicado = false; $('dp-aviso-dup').hidden = true; $('dp-enviar').textContent = 'Publicar convite';
+    confirmouDuplicado = false; $('dp-aviso-dup').hidden = true; $('dp-enviar').textContent = textoBotao();
   }
   $('dp-form').addEventListener('input', () => resetarDuplicado());
   $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) resetarDuplicado(); });
@@ -1002,15 +1025,22 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         return;
       }
       meus[r.id] = r.codigo; gravar(K.meus, meus);
+      const foiEdicao = !!editando;
+      if (editando && editando in meus) {
+        const antigo = editando;
+        await supabase.rpc('dupla_gerenciar', { p_id: antigo, p_codigo: meus[antigo], p_acao: 'apagar' });
+        delete meus[antigo]; gravar(K.meus, meus);
+      }
+      editando = null;
       if ($<HTMLInputElement>('dp-lembrar').checked) { lembrado = { nome, contato_tipo: f.contatoTipo, contato: contatoBruto, foto_url: f.fotoUrl }; gravar(K.lembrar, lembrado); }
       else { lembrado = null; try { localStorage.removeItem(K.lembrar); } catch { /* */ } }
       fecharAtual?.();
       limparFiltros();
       await recarregar();
       setTimeout(() => document.getElementById('dp-' + r.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
-      toast('Seu convite tá no ar! 🎉 Agora é só esperar te chamarem.');
+      toast(foiEdicao ? 'Pronto, convite atualizado! ✏️' : 'Seu convite tá no ar! 🎉 Agora é só esperar te chamarem.');
     } finally {
-      botao.disabled = false; botao.textContent = 'Publicar convite';
+      botao.disabled = false; botao.textContent = textoBotao();
       confirmouDuplicado = false; $('dp-aviso-dup').hidden = true;
     }
   };
