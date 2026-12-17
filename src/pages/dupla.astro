@@ -362,6 +362,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   div.dp-match-item { cursor: default; }
   .dp-match-item small { color: #6b5d4d; }
   .dp-match-item .dp-acoes { margin-top: 10px; }
+  .dp-ocultar { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .85rem; color: #6b5d4d; font-weight: 400; cursor: pointer; }
+  .dp-ocultar input { width: 18px; height: 18px; accent-color: var(--verde); flex: 0 0 auto; }
   .dp-match-bate { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
   .dp-match-bate span { font-size: .75rem; background: #e8f0e6; color: var(--verde-escuro); border-radius: 999px; padding: 2px 8px; font-weight: 600; }
   .dp-match-bate span.alerta { background: #fde3c8; color: #8a4a12; }
@@ -576,6 +578,9 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   type Base = Pick<Convite, 'ambiente' | 'lugar' | 'data' | 'hora' | 'tipos' | 'nivel' | 'equipamento' | 'carona'>;
   type Match = { c: Convite; diff: number; forte: boolean; bate: string[]; alerta: string | null };
   const JANELA_MIN = 40;
+  // "Não mostrar o match com Fulano": fica só neste aparelho (nada vai pro banco).
+  const K_OCULTOS = 'climbeiros:dupla:match-oculto';
+  const ocultos = new Set<string>(ler<string[]>(K_OCULTOS, []));
   const minutos = (h: string) => { const [x, y] = h.split(':').map(Number); return x * 60 + (y || 0); };
   const normal = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const temCorda = (x: Base) => x.equipamento.includes('Tenho corda');
@@ -596,8 +601,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const alerta = juntos.length ? null : 'tipos diferentes';
     return { c: b, diff, forte: !alerta && bate.length >= 2, bate, alerta };
   }
-  function matchesDe(a: Base, ignorar?: string) {
-    return convites.filter((c) => c.id !== ignorar && !(c.id in meus))
+  function matchesDe(a: Base, ignorar?: string, comOcultos = false) {
+    return convites.filter((c) => c.id !== ignorar && !(c.id in meus) && (comOcultos || !ocultos.has(c.id)))
       .map((c) => compara(a, c)).filter((m): m is Match => !!m)
       .sort((x, y) => Number(y.forte) - Number(x.forte) || x.diff - y.diff);
   }
@@ -623,11 +628,11 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const hora = $<HTMLInputElement>('dp-hora').value;
     if (!lugar || !data || (!hora && f.ambiente !== 'rocha')) { caixa.hidden = true; return; }
     const a: Base = { ambiente: f.ambiente, lugar, data, hora: hora || '00:00', tipos: f.tipos, nivel: f.nivel || null, equipamento: f.equip, carona: f.carona };
-    const ms = matchesDe(a);
+    const ms = matchesDe(a, undefined, true);
     if (!ms.length) { caixa.hidden = true; return; }
     caixa.hidden = false;
     caixa.innerHTML = `<p class="dp-match-titulo">🎯 ${ms.length === 1 ? 'Já tem 1 pessoa indo' : `Já tem ${ms.length} pessoas indo`} ${f.ambiente === 'rocha' ? 'pra lá nesse dia' : 'nesse horário'}!</p>
-      ${ms.map((m) => `<div class="dp-match-item"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, f.ambiente === 'rocha'))}</small>${chipsBate(m)}<div class="dp-acoes">${linkContato(m.c)}</div></div>`).join('')}
+      ${ms.map((m) => `<div class="dp-match-item"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, f.ambiente === 'rocha'))}</small>${chipsBate(m)}<div class="dp-acoes">${linkContato(m.c)}</div><label class="dp-ocultar"><input type="checkbox" data-ocultar="${m.c.id}"${ocultos.has(m.c.id) ? ' checked' : ''}> Não mostrar o match com ${esc(m.c.nome)} no meu convite</label></div>`).join('')}
       <p class="dp-match-dica">Dá pra chamar direto, ou publicar seu convite mesmo assim.</p>`;
   }
 
@@ -870,6 +875,12 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   $('dp-form').addEventListener('input', () => atualizarMatchForm());
   $('dp-form').addEventListener('change', () => atualizarMatchForm());
   $('dp-form').addEventListener('click', () => setTimeout(atualizarMatchForm, 0));
+  $('dp-match-form').addEventListener('input', (e) => {
+    const cb = (e.target as HTMLElement).closest<HTMLInputElement>('input[data-ocultar]');
+    if (!cb) return;
+    if (cb.checked) ocultos.add(cb.dataset.ocultar!); else ocultos.delete(cb.dataset.ocultar!);
+    gravar(K_OCULTOS, [...ocultos]);
+  });
   $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'); });
   $<HTMLTextAreaElement>('dp-recado').oninput = (e) => ($('dp-cont').textContent = String((e.target as HTMLTextAreaElement).value.length));
 
