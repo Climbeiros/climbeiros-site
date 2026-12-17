@@ -355,7 +355,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 
   /* match */
   .dp-card--match { border-left-color: var(--amarelo); box-shadow: 0 0 0 2px var(--amarelo), 0 4px 14px rgba(42,31,22,.08); }
-  .dp-selo--match { background: var(--amarelo); }
+  .dp-selo--match { background: var(--amarelo); white-space: nowrap; }
   .dp-match, .dp-match-form { margin-top: 14px; background: #fff7e8; border: 2px solid var(--amarelo); border-radius: 12px; padding: 12px; }
   .dp-match-titulo { font-weight: 700; color: #8a4a12; margin: 0 0 4px; }
   details.dp-match { padding: 8px 12px; }
@@ -558,7 +558,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const avatar = c.foto_url ? `<img src="${esc(c.foto_url)}" alt="" loading="lazy">` : esc(c.nome.trim()[0]?.toUpperCase() ?? '?');
     const mt = !meu && !c.fechado ? matchMeu.get(c.id) : undefined;
     const selo = c.fechado ? '<span class="dp-selo dp-selo--fechado">Dupla fechada</span>' : meu ? '<span class="dp-selo">Seu convite</span>'
-      : mt ? `<span class="dp-selo dp-selo--match">🎯 ${mt.forte ? 'Match forte' : 'Match'} com seu convite</span>` : '';
+      : mt ? `<span class="dp-selo dp-selo--match">🎯 ${mt.forte ? 'Match forte' : 'Match'}</span>` : '';
     let acoes = '';
     if (meu) acoes = (c.fechado ? '' : `<button class="dp-botao dp-botao--peq" data-acao="fechar" data-id="${c.id}">✓ Achei dupla</button><button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="mudar" data-id="${c.id}">✏️ Mudar</button>`)
       + `<button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="apagar" data-id="${c.id}">Apagar</button>`;
