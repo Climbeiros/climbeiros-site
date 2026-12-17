@@ -208,7 +208,9 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   .dp-botao--verde { background: var(--verde-escuro); }
   #lista { scroll-margin-top: 90px; }
   .dp-filtros-titulo { margin: 0 0 8px; font-weight: 600; color: var(--verde-escuro); }
-  .dp-grade { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+  .dp-grade { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
+  .dp-grade .dp-card { display: flex; flex-direction: column; }
+  .dp-grade .dp-card > .dp-acoes { margin-top: auto; padding-top: 14px; }
   .dp-grade .dp-card { margin-bottom: 0; }
   @media (min-width: 900px) {
     .dp-wrap { max-width: 1140px; }
@@ -356,6 +358,11 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   .dp-selo--match { background: var(--amarelo); }
   .dp-match, .dp-match-form { margin-top: 14px; background: #fff7e8; border: 2px solid var(--amarelo); border-radius: 12px; padding: 12px; }
   .dp-match-titulo { font-weight: 700; color: #8a4a12; margin: 0 0 4px; }
+  details.dp-match { padding: 8px 12px; }
+  details.dp-match summary { cursor: pointer; list-style: none; margin: 0; display: flex; align-items: center; gap: 6px; }
+  details.dp-match summary::-webkit-details-marker { display: none; }
+  .dp-match-ver { margin-left: auto; font-size: .8rem; font-weight: 600; color: #8a4a12; text-decoration: underline; white-space: nowrap; }
+  details.dp-match[open] .dp-match-ver { visibility: hidden; }
   .dp-match-dica { font-size: .85rem; color: #6b5d4d; margin: 10px 0 0; }
   .dp-match-item { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #f0dcb4; border-radius: 10px;
     padding: 10px 12px; margin-top: 8px; font: inherit; color: inherit; cursor: pointer; box-sizing: border-box; }
@@ -617,8 +624,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   function blocoMatch(c: Convite) {
     const ms = matchesDe(c, c.id);
     if (!ms.length) return '';
-    return `<div class="dp-match"><p class="dp-match-titulo">🎯 Deu match com ${ms.length} ${ms.length === 1 ? 'convite' : 'convites'}</p>
-      ${ms.map((m) => `<button class="dp-match-item" data-acao="ver-match" data-id="${m.c.id}"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, c.ambiente === 'rocha'))}</small>${chipsBate(m)}<small>Ver convite →</small></button>`).join('')}</div>`;
+    return `<details class="dp-match"><summary class="dp-match-titulo">🎯 Deu match com ${ms.length} ${ms.length === 1 ? 'convite' : 'convites'} <span class="dp-match-ver">ver ▾</span></summary>
+      ${ms.map((m) => `<button class="dp-match-item" data-acao="ver-match" data-id="${m.c.id}"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, c.ambiente === 'rocha'))}</small>${chipsBate(m)}<small>Ver convite →</small></button>`).join('')}</details>`;
   }
   function atualizarMatchForm() {
     const caixa = $('dp-match-form');
