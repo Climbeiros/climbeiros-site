@@ -151,6 +151,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 
       <label class="dp-lembrar"><input type="checkbox" id="dp-lembrar" checked /> Lembrar meu nome, contato e foto neste aparelho pra próxima vez</label>
 
+      <div class="dp-aviso-dup" id="dp-aviso-dup" role="alert" hidden></div>
       <div class="dp-erro dp-erro-geral" id="dp-erro-envio"></div>
       <button type="submit" class="dp-botao dp-enviar" id="dp-enviar">Publicar convite</button>
       <p class="dp-letrinha">Seu convite some sozinho depois do dia. Dá pra marcar “Achei dupla” ou apagar quando quiser, neste aparelho. Seu nome, recado e contato (como botão) ficam visíveis pra quem abrir a página — veja a <a href="/privacidade">privacidade</a>.</p>
@@ -321,6 +322,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   .dp-lembrar input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--verde); flex: 0 0 auto; }
   .dp-enviar { width: 100%; margin-top: 18px; font-size: 1.05rem; }
   .dp-erro-geral { text-align: center; margin-top: 16px; }
+  .dp-aviso-dup { margin-top: 16px; background: #fde3c8; color: #8a4a12; border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: .92rem; }
   .dp-letrinha { font-size: .8rem; color: #8a7a66; text-align: center; margin: 10px 0 0; }
   .dp-letrinha a { color: inherit; }
 
@@ -788,6 +790,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     $<HTMLInputElement>('dp-data').min = iso(hoje); $<HTMLInputElement>('dp-data').max = iso(addDias(60));
     document.querySelectorAll('.dp-campo.com-erro').forEach((c) => c.classList.remove('com-erro'));
     $('dp-erro-envio').classList.remove('on'); $('dp-erro-foto').classList.remove('on');
+    confirmouDuplicado = true; resetarDuplicado(); $('dp-toast').classList.remove('on');
     mostrarFoto(null);
     if (lembrado) {
       $<HTMLInputElement>('dp-nome').value = lembrado.nome; f.contatoTipo = lembrado.contato_tipo;
@@ -866,6 +869,24 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     return erros;
   }
 
+  // Já tenho convite no mesmo dia (deste aparelho ou com o mesmo contato)? Pede confirmação antes de publicar outro.
+  let confirmouDuplicado = false;
+  function contatoNormal(tipo: string, v: string) {
+    if (tipo === 'whatsapp') { let n = v.replace(/\D/g, ''); if (/^55\d{10,11}$/.test(n)) n = n.slice(2); return n; }
+    return v.trim().replace(/^@/, '').toLowerCase();
+  }
+  function convitesMeusNoDia(data: string) {
+    const contato = contatoNormal(f.contatoTipo, $<HTMLInputElement>('dp-contato').value);
+    return convites.filter((c) => !c.oficial && !c.fechado && c.data === data
+      && (c.id in meus || (c.contato_tipo === f.contatoTipo && c.contato === contato)));
+  }
+  function resetarDuplicado() {
+    if (!confirmouDuplicado) return;
+    confirmouDuplicado = false; $('dp-aviso-dup').hidden = true; $('dp-enviar').textContent = 'Publicar convite';
+  }
+  $('dp-form').addEventListener('input', () => resetarDuplicado());
+  $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) resetarDuplicado(); });
+
   const MSG_ERRO: Record<string, string> = {
     data_invalida: 'Escolhe um dia entre hoje e os próximos 2 meses.',
     whatsapp_invalido: 'Confere o número do WhatsApp com DDD.',
@@ -884,6 +905,17 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         if (msg) el.querySelector('.dp-erro')!.textContent = msg;
       }
       document.querySelector(`[data-campo="${erros[0][0]}"]`)!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const dataEscolhida = f.dia === 'hoje' ? iso(hoje) : f.dia === 'amanha' ? iso(addDias(1)) : $<HTMLInputElement>('dp-data').value;
+    const doMesmoDia = convitesMeusNoDia(dataEscolhida);
+    if (doMesmoDia.length && !confirmouDuplicado) {
+      const c0 = doMesmoDia[0];
+      const aviso = $('dp-aviso-dup');
+      aviso.innerHTML = `⚠️ Você já tem ${doMesmoDia.length === 1 ? 'um convite' : `${doMesmoDia.length} convites`} pra ${rotuloDia(dataEscolhida, true)} (${esc(c0.lugar)}, ${esc(c0.hora)}). Quer publicar outro mesmo assim?`;
+      aviso.hidden = false; confirmouDuplicado = true;
+      $('dp-enviar').textContent = 'Sim, publicar mesmo assim';
+      aviso.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     const botao = $<HTMLButtonElement>('dp-enviar'); botao.disabled = true; botao.textContent = 'Publicando…';
@@ -921,6 +953,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       toast('Seu convite tá no ar! 🎉 Agora é só esperar te chamarem.');
     } finally {
       botao.disabled = false; botao.textContent = 'Publicar convite';
+      confirmouDuplicado = false; $('dp-aviso-dup').hidden = true;
     }
   };
 
