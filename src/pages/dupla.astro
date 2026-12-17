@@ -103,6 +103,8 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         <div class="dp-erro">Falta o dia ou o horário</div>
       </div>
 
+      <div id="dp-match-form" class="dp-match-form" aria-live="polite" hidden></div>
+
       <div class="dp-campo" data-campo="tipos">
         <span class="dp-rotulo">Pra fazer o quê? <span class="dp-opc">pode marcar mais de um</span></span>
         <div class="dp-chips" id="dp-tipos"></div>
@@ -333,6 +335,23 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 500; opacity: 0; transition: .3s; z-index: 1200;
     max-width: 90vw; text-align: center; pointer-events: none; }
   .dp-toast.on { opacity: 1; transform: translateX(-50%); }
+
+  /* match */
+  .dp-card--match { border-left-color: var(--amarelo); box-shadow: 0 0 0 2px var(--amarelo), 0 4px 14px rgba(42,31,22,.08); }
+  .dp-selo--match { background: var(--amarelo); }
+  .dp-match, .dp-match-form { margin-top: 14px; background: #fff7e8; border: 2px solid var(--amarelo); border-radius: 12px; padding: 12px; }
+  .dp-match-titulo { font-weight: 700; color: #8a4a12; margin: 0 0 4px; }
+  .dp-match-dica { font-size: .85rem; color: #6b5d4d; margin: 10px 0 0; }
+  .dp-match-item { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #f0dcb4; border-radius: 10px;
+    padding: 10px 12px; margin-top: 8px; font: inherit; color: inherit; cursor: pointer; box-sizing: border-box; }
+  div.dp-match-item { cursor: default; }
+  .dp-match-item small { color: #6b5d4d; }
+  .dp-match-item .dp-acoes { margin-top: 10px; }
+  .dp-match-bate { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+  .dp-match-bate span { font-size: .75rem; background: #e8f0e6; color: var(--verde-escuro); border-radius: 999px; padding: 2px 8px; font-weight: 600; }
+  .dp-match-bate span.alerta { background: #fde3c8; color: #8a4a12; }
+  .dp-piscar { animation: dp-piscar 1.2s ease 2; }
+  @keyframes dp-piscar { 50% { box-shadow: 0 0 0 5px var(--amarelo); } }
 </style>
 
 <script>
@@ -479,12 +498,14 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     if (c.oficial) return cardOficial(c);
     const meu = c.id in meus;
     const avatar = c.foto_url ? `<img src="${esc(c.foto_url)}" alt="" loading="lazy">` : esc(c.nome.trim()[0]?.toUpperCase() ?? '?');
-    const selo = c.fechado ? '<span class="dp-selo dp-selo--fechado">Dupla fechada</span>' : meu ? '<span class="dp-selo">Seu convite</span>' : '';
+    const mt = !meu && !c.fechado ? matchMeu.get(c.id) : undefined;
+    const selo = c.fechado ? '<span class="dp-selo dp-selo--fechado">Dupla fechada</span>' : meu ? '<span class="dp-selo">Seu convite</span>'
+      : mt ? `<span class="dp-selo dp-selo--match">🎯 ${mt.forte ? 'Match forte' : 'Match'} com seu convite</span>` : '';
     let acoes = '';
     if (meu) acoes = (c.fechado ? '' : `<button class="dp-botao dp-botao--peq" data-acao="fechar" data-id="${c.id}">✓ Achei dupla</button>`)
       + `<button class="dp-botao dp-botao--peq dp-botao--sec" data-acao="apagar" data-id="${c.id}">Apagar</button>`;
     else if (!c.fechado) acoes = linkContato(c);
-    return `<article class="dp-card${meu ? ' meu' : ''}${c.fechado ? ' fechado' : ''}" id="dp-${c.id}">
+    return `<article class="dp-card${meu ? ' meu' : ''}${c.fechado ? ' fechado' : ''}${mt ? ' dp-card--match' : ''}" id="dp-${c.id}">
       <div class="dp-card-topo">
         <div class="dp-avatar">${avatar}</div>
         <div><div class="dp-nome">${esc(c.nome)}${selo}</div>
@@ -494,9 +515,71 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       </div>
       ${tags(c)}
       ${c.recado ? `<p class="dp-recado">“${esc(c.recado)}”</p>` : ''}
+      ${meu && !c.fechado ? blocoMatch(c) : ''}
       ${acoes ? `<div class="dp-acoes">${acoes}</div>` : ''}
       ${!meu && !c.fechado ? `<button class="dp-denunciar" data-acao="denunciar" data-id="${c.id}">⚑ Denunciar</button>` : ''}
     </article>`;
+  }
+
+  // ---------------- match ----------------
+  // Deu match = mesmo lugar e mesmo dia; na academia, horários com até 40 min de diferença
+  // (na rocha o horário é de saída, então vale só lugar + dia). Tipo, nível, equipamento e carona somam.
+  type Base = Pick<Convite, 'ambiente' | 'lugar' | 'data' | 'hora' | 'tipos' | 'nivel' | 'equipamento' | 'carona'>;
+  type Match = { c: Convite; diff: number; forte: boolean; bate: string[]; alerta: string | null };
+  const JANELA_MIN = 40;
+  const minutos = (h: string) => { const [x, y] = h.split(':').map(Number); return x * 60 + (y || 0); };
+  const normal = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const temCorda = (x: Base) => x.equipamento.includes('Tenho corda');
+  const precisaEquip = (x: Base) => x.equipamento.some((e) => e === 'Vou alugar lá' || e === 'Preciso emprestar algo');
+  function compara(a: Base, b: Convite): Match | null {
+    if (b.oficial || b.fechado) return null;
+    if (a.data !== b.data || normal(a.lugar) !== normal(b.lugar)) return null;
+    const diff = Math.abs(minutos(a.hora) - minutos(b.hora));
+    if (a.ambiente !== 'rocha' && diff > JANELA_MIN) return null;
+    const bate: string[] = [];
+    const juntos = a.tipos.filter((t) => b.tipos.includes(t));
+    if (juntos.length) bate.push(juntos.join(' e '));
+    if (a.nivel && a.nivel === b.nivel) bate.push(`mesmo nível (${a.nivel})`);
+    if (temCorda(b) && !temCorda(a)) bate.push(`${b.nome} tem corda`);
+    else if (temCorda(a) && !temCorda(b) && precisaEquip(b)) bate.push('você leva a corda');
+    if (a.carona.includes('Preciso de carona') && b.carona.includes('Tenho carro com vaga')) bate.push(`${b.nome} tem vaga no carro`);
+    if (a.carona.includes('Tenho carro com vaga') && b.carona.includes('Preciso de carona')) bate.push(`${b.nome} precisa de carona`);
+    const alerta = juntos.length ? null : 'tipos diferentes';
+    return { c: b, diff, forte: !alerta && bate.length >= 2, bate, alerta };
+  }
+  function matchesDe(a: Base, ignorar?: string) {
+    return convites.filter((c) => c.id !== ignorar && !(c.id in meus))
+      .map((c) => compara(a, c)).filter((m): m is Match => !!m)
+      .sort((x, y) => Number(y.forte) - Number(x.forte) || x.diff - y.diff);
+  }
+  let matchMeu = new Map<string, Match>();
+  function calcularMatchMeu() {
+    matchMeu = new Map();
+    for (const c of convites) if (c.id in meus && !c.fechado)
+      for (const m of matchesDe(c, c.id)) { const j = matchMeu.get(m.c.id); if (!j || (m.forte && !j.forte)) matchMeu.set(m.c.id, m); }
+  }
+  const textoDiff = (m: Match, rocha: boolean) => rocha ? `sai às ${m.c.hora}` : m.diff === 0 ? `${m.c.hora}, mesmo horário` : `${m.c.hora} (${m.diff} min de diferença)`;
+  const chipsBate = (m: Match) => `<div class="dp-match-bate">${m.bate.map((b) => `<span>✓ ${esc(b)}</span>`).join('')}${m.alerta ? `<span class="alerta">⚠️ ${m.alerta}</span>` : ''}</div>`;
+  function blocoMatch(c: Convite) {
+    const ms = matchesDe(c, c.id);
+    if (!ms.length) return '';
+    return `<div class="dp-match"><p class="dp-match-titulo">🎯 Deu match com ${ms.length} ${ms.length === 1 ? 'convite' : 'convites'}</p>
+      ${ms.map((m) => `<button class="dp-match-item" data-acao="ver-match" data-id="${m.c.id}"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, c.ambiente === 'rocha'))}</small>${chipsBate(m)}<small>Ver convite →</small></button>`).join('')}</div>`;
+  }
+  function atualizarMatchForm() {
+    const caixa = $('dp-match-form');
+    const lugarSel = $<HTMLSelectElement>('dp-lugar').value;
+    const lugar = lugarSel === 'outro' ? $<HTMLInputElement>('dp-lugar-outro').value.trim() : lugarSel;
+    const data = f.dia === 'hoje' ? iso(hoje) : f.dia === 'amanha' ? iso(addDias(1)) : f.dia === 'outro' ? $<HTMLInputElement>('dp-data').value : '';
+    const hora = $<HTMLInputElement>('dp-hora').value;
+    if (!lugar || !data || (!hora && f.ambiente !== 'rocha')) { caixa.hidden = true; return; }
+    const a: Base = { ambiente: f.ambiente, lugar, data, hora: hora || '00:00', tipos: f.tipos, nivel: f.nivel || null, equipamento: f.equip, carona: f.carona };
+    const ms = matchesDe(a);
+    if (!ms.length) { caixa.hidden = true; return; }
+    caixa.hidden = false;
+    caixa.innerHTML = `<p class="dp-match-titulo">🎯 ${ms.length === 1 ? 'Já tem 1 pessoa indo' : `Já tem ${ms.length} pessoas indo`} ${f.ambiente === 'rocha' ? 'pra lá nesse dia' : 'nesse horário'}!</p>
+      ${ms.map((m) => `<div class="dp-match-item"><b>${esc(m.c.nome)}</b>${m.forte ? ' · Match forte' : ''} <small>· ${esc(textoDiff(m, f.ambiente === 'rocha'))}</small>${chipsBate(m)}<div class="dp-acoes">${linkContato(m.c)}</div></div>`).join('')}
+      <p class="dp-match-dica">Dá pra chamar direto, ou publicar seu convite mesmo assim.</p>`;
   }
 
   function totalVao(c: Convite) { return presencas[c.id]?.total ?? 0; }
@@ -537,8 +620,10 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
 
   function render() {
+    calcularMatchMeu();
     const lista = convites.filter(passaFiltro)
-      .sort((a, b) => a.data.localeCompare(b.data) || Number(b.oficial) - Number(a.oficial) || a.hora.localeCompare(b.hora));
+      .sort((a, b) => a.data.localeCompare(b.data) || Number(b.oficial) - Number(a.oficial)
+        || Number(matchMeu.has(b.id)) - Number(matchMeu.has(a.id)) || a.hora.localeCompare(b.hora));
     let html = avisoEncontro(), diaAtual = '';
     for (const c of lista) {
       if (c.data !== diaAtual) { if (diaAtual) html += '</div>'; diaAtual = c.data; html += `<h2 class="dp-dia">${rotuloDia(c.data)}</h2><div class="dp-grade">`; }
@@ -563,6 +648,13 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const acao = b.dataset.acao;
     if (acao === 'publicar-filtros') return abrirForm(true);
     if (acao === 'ver-encontro') { limparFiltros(); render(); document.getElementById('dp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (acao === 'ver-match') {
+      limparFiltros(); render();
+      const el = document.getElementById('dp-' + id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.classList.add('dp-piscar'); setTimeout(() => el?.classList.remove('dp-piscar'), 2600);
+      return;
+    }
     if (acao === 'denunciar') return abrirDen(id);
     if (acao === 'vou') return abrirVou(id);
     if (acao === 'naovou') {
@@ -714,6 +806,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       f.tipos = filtro.tipos.filter((t) => TIPOS_FORM[f.ambiente].includes(t));
     }
     montarForm();
+    atualizarMatchForm();
     abrir(folha, () => {});
     folha.scrollTop = 0;
   }
@@ -724,6 +817,9 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 
   // some o aviso de erro assim que a pessoa mexe no campo
   $('dp-form').addEventListener('input', (e) => (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'));
+  $('dp-form').addEventListener('input', () => atualizarMatchForm());
+  $('dp-form').addEventListener('change', () => atualizarMatchForm());
+  $('dp-form').addEventListener('click', () => setTimeout(atualizarMatchForm, 0));
   $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) (e.target as HTMLElement).closest('.dp-campo')?.classList.remove('com-erro'); });
   $<HTMLTextAreaElement>('dp-recado').oninput = (e) => ($('dp-cont').textContent = String((e.target as HTMLTextAreaElement).value.length));
 
