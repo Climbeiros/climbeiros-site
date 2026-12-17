@@ -499,7 +499,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   const K_NOME = 'climbeiros:dupla:nome';
   const meuNome = () => (lembrado?.nome || ler<string>(K_NOME, '') || '').trim();
   function urlZap(c: Convite, nome: string) {
-    const msg = `Oi, ${c.nome}! ${nome ? `Meu nome é ${nome} 👋 ` : ''}Vi no Climbeiros que você vai escalar ${rotuloDia(c.data, true)} às ${c.hora} (${c.lugar}). Bora junto?`;
+    const msg = `Oi, ${c.nome}! ${nome ? `Meu nome é ${nome}. ` : ''}Vi no Climbeiros que você vai escalar ${rotuloDia(c.data, true)} às ${c.hora} (${c.lugar}). Bora junto?`;
     return `https://wa.me/55${encodeURIComponent(c.contato ?? '')}?text=${encodeURIComponent(msg)}`;
   }
   let zapPendente: Convite | null = null;
