@@ -403,14 +403,15 @@ const blocosLado = blocos.filter((b) => b.chave !== 'guia');
   .ac-cal-op small { display: block; font-size: .8rem; color: #7a6c58; line-height: 1.3; }
   .ac-cal-menu__nota { font-size: .78rem; color: #7a6c58; border-top: 1px solid #eadfbf; margin: 6px 4px 0; padding: 10px 6px 4px; line-height: 1.4; }
   @media (max-width: 640px) {
-    /* No celular: data, logo menor e texto; "Ver detalhes" embaixo do texto. */
-    .ac-evento { grid-template-columns: 54px 40px 1fr; gap: 6px 12px; padding: 14px 16px; align-items: start; }
+    /* No celular: data com a logo grande embaixo (coluna da esquerda) e o texto à direita; "Ver detalhes" e "+ Calendário" embaixo do texto. */
+    .ac-evento { grid-template-columns: 72px minmax(0, 1fr); gap: 10px 14px; padding: 16px; align-items: start; }
+    .ac-data { grid-column: 1; grid-row: 1; }
     .ac-data b { font-size: 2rem; }
     .ac-data span { font-size: .62rem; letter-spacing: .02em; }
-    .ac-logo { width: 40px; height: 40px; margin-top: 4px; }
-    .ac-logo--txt { font-size: .85rem; }
-    .ac-evento { grid-template-columns: 54px 40px minmax(0, 1fr); }
-    .ac-acoes { grid-column: 3; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; }
+    .ac-logo { grid-column: 1; grid-row: 2; justify-self: center; width: 64px; height: 64px; } .ac-logo--site { padding: 7px; }
+    .ac-logo--txt { font-size: 1.15rem; }
+    .ac-evento__corpo { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+    .ac-acoes { grid-column: 2; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; }
     .ac-add { padding: 6px 13px; }
     /* No celular o menu vira uma gaveta que sobe de baixo */
     .ac-cal-fundo { display: block; position: fixed; inset: 0; background: rgba(42,31,22,.45); z-index: 59; }
