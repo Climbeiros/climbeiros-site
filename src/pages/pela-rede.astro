@@ -115,9 +115,16 @@ const { data: parceiros } = await supabase
 const logosRecortados: Record<string, string> = {
   decathlon: '/images/rede-decathlon.png',
 };
+// Logos com muito respiro dentro da imagem (e que não temos recortados)
+// ganham uma altura maior na faixa pra ficarem do tamanho dos outros.
+const logosGrandes = new Set(['portable style']);
 const parceirosComLogo = (parceiros ?? [])
   .filter((p) => p.logo_url)
-  .map((p) => ({ ...p, logo_url: logosRecortados[p.nome_marca.trim().toLowerCase()] ?? p.logo_url }));
+  .map((p) => ({
+    ...p,
+    logo_url: logosRecortados[p.nome_marca.trim().toLowerCase()] ?? p.logo_url,
+    grande: logosGrandes.has(p.nome_marca.trim().toLowerCase()),
+  }));
 ---
 <Layout
   titulo="Pela Rede"
@@ -174,7 +181,7 @@ const parceirosComLogo = (parceiros ?? [])
             <span class="rede-parceiros__texto"><strong>Parceiros do Climbeiros</strong></span>
             <span class="rede-parceiros__logos">
               {parceirosComLogo.map((p) => (
-                <span class="rede-parceiros__logo"><img src={p.logo_url} alt={p.nome_marca} loading="lazy" /></span>
+                <span class:list={['rede-parceiros__logo', { 'rede-parceiros__logo--grande': p.grande }]}><img src={p.logo_url} alt={p.nome_marca} loading="lazy" /></span>
               ))}
             </span>
             <span class="rede-parceiros__ir">Ver cupons em Parcerias &amp; Cupons →</span>
@@ -294,6 +301,8 @@ const parceirosComLogo = (parceiros ?? [])
     padding: 0 16px; display: grid; place-items: center;
   }
   .rede-parceiros__logo img { height: 22px; width: auto; max-width: 140px; }
+  .rede-parceiros__logo--grande { padding: 0 10px; }
+  .rede-parceiros__logo--grande img { height: 48px; max-width: 170px; }
   .rede-parceiros__ir { margin-left: auto; font-weight: 600; font-size: .9rem; color: var(--laranja); }
 
   .rede-aqui { margin: 16px 0 0; font-size: .92rem; color: var(--verde-escuro); }
