@@ -196,6 +196,13 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     </div>
   </div>
 
+  <!-- Foto ampliada (toque na bolinha da foto) -->
+  <div class="dp-foto-grande" id="dp-foto-grande" role="dialog" aria-modal="true" aria-labelledby="dp-foto-grande-nome" hidden>
+    <img id="dp-foto-grande-img" alt="" />
+    <p class="dp-foto-grande-nome" id="dp-foto-grande-nome"></p>
+    <button type="button" class="dp-foto-grande-fechar" data-dp-fechar aria-label="Fechar foto">✕</button>
+  </div>
+
   <div class="dp-toast" id="dp-toast" role="status"></div>
 </Layout>
 
@@ -251,6 +258,17 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   .dp-avatar { flex: 0 0 52px; height: 52px; border-radius: 50%; background: var(--creme); display: grid; place-items: center;
     font-family: 'Oswald', sans-serif; font-size: 1.3rem; color: var(--verde-escuro); overflow: hidden; }
   .dp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .dp-avatar--foto { border: 0; padding: 0; cursor: zoom-in; }
+  .dp-avatar--foto:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+  .dp-foto-grande { position: fixed; inset: 0; z-index: 1102; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 56px 16px 24px; box-sizing: border-box; }
+  .dp-foto-grande[hidden] { display: none; }
+  .dp-fundo.foto { background: rgba(10,8,5,.88); }
+  .dp-foto-grande img { max-width: min(100%, 900px); max-height: calc(100vh - 140px); border-radius: 14px; object-fit: contain;
+    box-shadow: 0 10px 40px rgba(0,0,0,.4); background: var(--creme); }
+  .dp-foto-grande-nome { margin: 0; color: #fff; font-weight: 600; font-size: 1.05rem; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .dp-foto-grande-fechar { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: #fff; color: var(--marrom); font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
   .dp-nome { font-weight: 600; font-size: 1.08rem; }
   .dp-hora { font-family: 'Oswald', sans-serif; font-size: 1.35rem; color: var(--laranja); margin-left: auto; white-space: nowrap; }
   .dp-local { font-size: .92rem; color: #5b4d3e; }
@@ -564,7 +582,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     else if (!c.fechado) acoes = linkContato(c);
     return `<article class="dp-card${meu ? ' meu' : ''}${c.fechado ? ' fechado' : ''}${mt ? ' dp-card--match' : ''}" id="dp-${c.id}">
       <div class="dp-card-topo">
-        <div class="dp-avatar">${avatar}</div>
+        ${c.foto_url ? `<button type="button" class="dp-avatar dp-avatar--foto" data-acao="ver-foto" data-id="${c.id}" aria-label="Ver foto de ${esc(c.nome)} maior">${avatar}</button>` : `<div class="dp-avatar">${avatar}</div>`}
         <div><div class="dp-nome">${esc(c.nome)}${selo}</div>
           <div class="dp-local">${c.ambiente === 'rocha' ? '⛰️' : '📍'} ${esc(c.lugar)}</div>
           ${c.saindo_de ? `<div class="dp-saida">🚗 Saindo de ${esc(c.saindo_de)}</div>` : ''}</div>
@@ -707,6 +725,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const id = b.dataset.id ?? '';
     const acao = b.dataset.acao;
     if (acao === 'publicar-filtros') return abrirForm(true);
+    if (acao === 'ver-foto') { const c = convites.find((x) => x.id === id); if (c?.foto_url) abrirFoto(c.foto_url, c.nome); return; }
     if (acao === 'ver-encontro') { limparFiltros(); render(); document.getElementById('dp-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (acao === 'ver-match') {
       limparFiltros(); render();
@@ -758,6 +777,15 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   }
   fundo.onclick = () => fecharAtual?.();
   document.querySelectorAll<HTMLElement>('[data-dp-fechar]').forEach((b) => (b.onclick = () => fecharAtual?.()));
+  function abrirFoto(url: string, nome: string) {
+    const janela = $('dp-foto-grande'); const img = $<HTMLImageElement>('dp-foto-grande-img');
+    $('dp-foto-grande-nome').textContent = nome; img.alt = `Foto de ${nome}`;
+    img.onerror = () => { img.onerror = null; img.src = url; }; // convite sem versão grande: mostra a pequena
+    img.src = urlGrande(url);
+    fundo.classList.add('foto');
+    abrir(janela, () => { img.removeAttribute('src'); fundo.classList.remove('foto'); });
+  }
+  $('dp-foto-grande').onclick = (e) => { if (e.target === e.currentTarget) fecharAtual?.(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharAtual?.(); });
 
   // denúncia
@@ -804,7 +832,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   // ---------------- formulário ----------------
   const folha = $('dp-folha');
   const f = { ambiente: 'academia' as Ambiente, dia: '', tipos: [] as string[], nivel: '', equip: [] as string[], carona: [] as string[],
-    contatoTipo: 'whatsapp' as 'whatsapp' | 'instagram', fotoBlob: null as Blob | null, fotoUrl: null as string | null };
+    contatoTipo: 'whatsapp' as 'whatsapp' | 'instagram', fotoBlob: null as Blob | null, fotoGrandeBlob: null as Blob | null, fotoUrl: null as string | null };
 
   function opcoesLugar() {
     const sel = $<HTMLSelectElement>('dp-lugar'); const atual = sel.value;
@@ -844,7 +872,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 
   function abrirForm(usarFiltros = false, base?: Convite) {
     $<HTMLFormElement>('dp-form').reset(); $<HTMLInputElement>('dp-lembrar').checked = true;
-    Object.assign(f, { ambiente: 'academia', dia: '', tipos: [], nivel: '', equip: [], carona: [], contatoTipo: 'whatsapp', fotoBlob: null, fotoUrl: null });
+    Object.assign(f, { ambiente: 'academia', dia: '', tipos: [], nivel: '', equip: [], carona: [], contatoTipo: 'whatsapp', fotoBlob: null, fotoGrandeBlob: null, fotoUrl: null });
     $('dp-data-bloco').hidden = true; $('dp-cont').textContent = '0';
     $<HTMLInputElement>('dp-data').min = iso(hoje); $<HTMLInputElement>('dp-data').max = iso(addDias(60));
     document.querySelectorAll('.dp-campo.com-erro').forEach((c) => c.classList.remove('com-erro'));
@@ -885,7 +913,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       f.tipos = [...base.tipos]; f.nivel = base.nivel ?? ''; f.equip = [...base.equipamento]; f.carona = [...base.carona];
       if (base.contato_tipo) { f.contatoTipo = base.contato_tipo; $<HTMLInputElement>('dp-contato').value = base.contato_tipo === 'instagram' ? '@' + base.contato : (base.contato ?? ''); }
       $<HTMLTextAreaElement>('dp-recado').value = base.recado ?? ''; $('dp-cont').textContent = String((base.recado ?? '').length);
-      f.fotoUrl = base.foto_url; f.fotoBlob = null; mostrarFoto(base.foto_url);
+      f.fotoUrl = base.foto_url; f.fotoBlob = null; f.fotoGrandeBlob = null; mostrarFoto(base.foto_url);
     }
     montarForm();
     atualizarMatchForm();
@@ -924,6 +952,27 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       return blob;
     } catch { return null; }
   }
+  // Foto grande (pra abrir ao tocar na bolinha): sem cortar, lado maior até 1600 px, abaixo de ~950 KB (limite do bucket: 1 MB).
+  async function fotoGrande(arquivo: File): Promise<Blob | null> {
+    try {
+      const bmp = await createImageBitmap(arquivo);
+      let lado = 1600, blob: Blob | null = null;
+      for (let i = 0; i < 6; i++) {
+        const esc = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bmp.width * esc); canvas.height = Math.round(bmp.height * esc);
+        canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', i < 2 ? 0.85 : 0.75));
+        canvas.width = canvas.height = 0;
+        if (blob && blob.size < 950 * 1024) break;
+        if (i >= 1) lado = Math.round(lado * 0.8);
+        blob = null;
+      }
+      bmp.close?.();
+      return blob;
+    } catch { return null; }
+  }
+  const urlGrande = (u: string) => u.replace(/\.jpg(\?.*)?$/, '-g.jpg');
   const erroFoto = (t: string) => { const e = $('dp-erro-foto'); e.textContent = t; e.classList.add('on'); };
   $<HTMLInputElement>('dp-foto').onchange = async (e) => {
     const input = e.target as HTMLInputElement; const arq = input.files?.[0]; input.value = '';
@@ -931,11 +980,11 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     if (!arq) return;
     if (/hei[cf]/i.test(arq.type) || /\.hei[cf]$/i.test(arq.name)) return erroFoto('Essa foto está em HEIC (formato do iPhone). Tire um print dela e escolha o print 🙂');
     if (arq.size > 15 * 1024 * 1024) return erroFoto('Essa foto é muito grande. Escolha outra (até 15 MB).');
-    const blob = await fotoQuadrada(arq);
+    const [blob, grande] = await Promise.all([fotoQuadrada(arq), fotoGrande(arq)]);
     if (!blob) return erroFoto('Não consegui abrir essa foto. Tente outra, ou um print dela.');
-    f.fotoBlob = blob; f.fotoUrl = null; mostrarFoto(URL.createObjectURL(blob));
+    f.fotoBlob = blob; f.fotoGrandeBlob = grande; f.fotoUrl = null; mostrarFoto(URL.createObjectURL(blob));
   };
-  $('dp-foto-tirar').onclick = () => { f.fotoBlob = null; f.fotoUrl = null; mostrarFoto(null); };
+  $('dp-foto-tirar').onclick = () => { f.fotoBlob = null; f.fotoGrandeBlob = null; f.fotoUrl = null; mostrarFoto(null); };
 
   function faltas(): [string, string?][] {
     const erros: [string, string?][] = [];
@@ -1009,9 +1058,13 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     try {
       // foto nova: sobe pro bucket fotos-dupla
       if (f.fotoBlob) {
-        const caminho = `${crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)}.jpg`;
+        const idFoto = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+        const caminho = `${idFoto}.jpg`;
         const up = await supabase.storage.from('fotos-dupla').upload(caminho, f.fotoBlob, { contentType: 'image/jpeg' });
-        if (!up.error) f.fotoUrl = supabase.storage.from('fotos-dupla').getPublicUrl(caminho).data.publicUrl;
+        if (!up.error) {
+          f.fotoUrl = supabase.storage.from('fotos-dupla').getPublicUrl(caminho).data.publicUrl;
+          if (f.fotoGrandeBlob) await supabase.storage.from('fotos-dupla').upload(`${idFoto}-g.jpg`, f.fotoGrandeBlob, { contentType: 'image/jpeg' });
+        }
       }
       const lugarSel = $<HTMLSelectElement>('dp-lugar').value;
       const lugar = lugarSel === 'outro' ? $<HTMLInputElement>('dp-lugar-outro').value.trim() : lugarSel;
