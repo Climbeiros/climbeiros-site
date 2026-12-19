@@ -249,7 +249,7 @@ const iconeOlho = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 <!-- Revisão antes de enviar: card completo + confirmação -->
 <dialog class="fg-janela fg-janela--rev" id="fg-revisao" aria-labelledby="fg-rev-titulo">
-  <h2 id="fg-rev-titulo">Confere antes de enviar?</h2>
+  <h2 id="fg-rev-titulo">Confira antes de enviar?</h2>
   <p class="fg-rev-intro" id="fg-rev-intro"></p>
   <div id="fg-rev-card"></div>
   <div id="fg-rev-extra"></div>
@@ -734,9 +734,9 @@ const iconeOlho = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
       // Nada mudou (nem mensagem): deixa o banco responder "nada mudou", como antes
       if (!mudou.length && !extra.mensagem) return Promise.resolve(true);
       linhas.unshift(['O que você mudou', mudou.join(', ') || 'Só a mensagem pra equipe']);
-      if (intro) intro.textContent = 'É assim que seu card vai ficar depois que a equipe aprovar. Dá uma lida com calma: erro de digitação aparece no site do jeitinho que foi escrito.';
+      if (intro) intro.textContent = 'É assim que seu card vai ficar depois que a equipe aprovar. Dê uma lida com calma: erro de digitação aparece no site do jeitinho que foi escrito.';
     } else if (intro) {
-      intro.textContent = 'É assim que seu card vai aparecer em Guias & Cursos. Dá uma lida com calma, principalmente em "Sobre você" e nos cursos: erro de digitação aparece no site do jeitinho que foi escrito.';
+      intro.textContent = 'É assim que seu card vai aparecer em Guias & Cursos. Dê uma lida com calma, principalmente em "Sobre você" e nos cursos: erro de digitação aparece no site do jeitinho que foi escrito.';
     }
 
     campo('fg-rev-card')?.replaceChildren(montarCard());
