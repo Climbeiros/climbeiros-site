@@ -299,10 +299,10 @@ const parceirosComLogo = (parceiros ?? [])
   .rede-parceiros__logo {
     background: #fff; border: 1px solid #eadfc4; border-radius: 10px; height: 52px;
     padding: 0 16px; display: grid; place-items: center;
+    width: 176px; box-sizing: border-box; /* todos os cartões com a mesma largura */
   }
   .rede-parceiros__logo img { height: 22px; width: auto; max-width: 140px; }
-  .rede-parceiros__logo--grande { padding: 0 10px; }
-  .rede-parceiros__logo--grande img { height: 48px; max-width: 170px; }
+  .rede-parceiros__logo--grande img { height: 48px; max-width: 144px; }
   .rede-parceiros__ir { margin-left: auto; font-weight: 600; font-size: .9rem; color: var(--laranja); }
 
   .rede-aqui { margin: 16px 0 0; font-size: .92rem; color: var(--verde-escuro); }
