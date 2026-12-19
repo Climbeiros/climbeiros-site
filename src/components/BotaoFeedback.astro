@@ -33,7 +33,7 @@ const { pagina } = Astro.props;
 
   <div id="fbFormulario">
     <h3>Achou algo pra ajustar nessa página?</h3>
-    <p class="fb-sub">Conta pra gente — pode ser um erro de digitação, uma informação errada ou uma sugestão.</p>
+    <p class="fb-sub">Conte pra gente — pode ser um erro de digitação, uma informação errada ou uma sugestão.</p>
 
     <div class="fb-tipos">
       <label><input type="radio" name="fbTipo" value="typo" checked> Erro de digitação (typo)</label>
@@ -108,7 +108,7 @@ const { pagina } = Astro.props;
 
     const mensagem = mensagemInput?.value.trim() || '';
     if (!mensagem) {
-      erro.textContent = 'Escreve uma mensagem antes de enviar.';
+      erro.textContent = 'Escreva uma mensagem antes de enviar.';
       erro.hidden = false;
       return;
     }
