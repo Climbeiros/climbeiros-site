@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import RopeDivider from '../components/RopeDivider.astro';
 import { getSiteConfig } from '../lib/supabase';
-import { getAgenda, getNovidades, partesData, dataCurta, fimDoEvento } from '../lib/acontece';
+import { getAgenda, getNovidades, partesData, dataCurta, fimDoEvento, miniMapa } from '../lib/acontece';
 
 const config = await getSiteConfig();
 const headline = config.home_headline || 'Amigos que escalam juntos';
@@ -17,6 +17,28 @@ const [agendaHome, novidadesHome] = await Promise.all([getAgenda(), getNovidades
 const eventosFuturos = agendaHome.filter((e) => fimDoEvento(e) >= hojeBuild && !e.data_a_confirmar).slice(0, 8);
 const cardsNovidades = novidadesHome.slice(0, 3);
 const linkWhatsAppHome = config.whatsapp_comunidade || '';
+
+// Imagens dos cards de Novidades. Cada card ganha uma imagem no topo:
+// - evento: foto da academia ligada ao evento (ou logo_url do evento);
+// - guia: foto do guia; academia: foto da academia; local: mapa;
+// - artigo / galeria: foto de capa; parceria: logo da marca;
+// - página nova: o desenho escolhido em PAGINAS_NOVAS (src/lib/acontece.ts).
+// Sem foto, entra um desenho na paleta do site (fundo verde com curvas de nível).
+const FUNDO_ILUSTRACAO = "<rect width=\"320\" height=\"140\" fill=\"#3d5439\"/><g fill=\"none\" stroke=\"#e7d18e\" stroke-opacity=\".15\" stroke-width=\"1.5\"><path d=\"M-20 124 C40 104 90 136 160 114 C230 92 270 120 340 100\"/><path d=\"M-20 100 C40 80 90 112 160 90 C230 68 270 96 340 76\"/><path d=\"M-20 76 C40 56 90 88 160 66 C230 44 270 72 340 52\"/><path d=\"M-20 52 C40 32 90 64 160 42 C230 20 270 48 340 28\"/><path d=\"M-20 28 C40 8 90 40 160 18 C230 -4 270 24 340 4\"/></g>";
+const ILUSTRACOES: Record<string, string> = {
+  dupla: "<defs><clipPath id=\"cb\"><rect x=\"-100\" y=\"0\" width=\"200\" height=\"100\"/></clipPath></defs><g transform=\"translate(160 70)\"><g transform=\"translate(-17 0) rotate(-28)\"><rect x=\"-20\" y=\"-38\" width=\"40\" height=\"76\" rx=\"20\" fill=\"none\" stroke=\"#da7326\" stroke-width=\"9\"/></g><g transform=\"translate(17 0) rotate(28)\"><rect x=\"-20\" y=\"-38\" width=\"40\" height=\"76\" rx=\"20\" fill=\"none\" stroke=\"#e7d18e\" stroke-width=\"9\"/></g><g clip-path=\"url(#cb)\"><g transform=\"translate(-17 0) rotate(-28)\"><rect x=\"-20\" y=\"-38\" width=\"40\" height=\"76\" rx=\"20\" fill=\"none\" stroke=\"#da7326\" stroke-width=\"9\"/></g></g></g>",
+  seguranca: "<g transform=\"translate(160 70)\"><path d=\"M0 -48 L38 -34 V0 C38 26 20 40 0 50 C-20 40 -38 26 -38 0 V-34 Z\" fill=\"#e7d18e\"/><path d=\"M-16 0 L-4 13 L19 -14\" fill=\"none\" stroke=\"#da7326\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>",
+  croqui: "<g transform=\"translate(6 3)\"><path d=\"M128 128 L150 100 L138 74 L166 52 L156 28 L172 14\" fill=\"none\" stroke=\"#e7d18e\" stroke-width=\"4\" stroke-dasharray=\"2 9\" stroke-linecap=\"round\"/><g stroke=\"#da7326\" stroke-width=\"4\" stroke-linecap=\"round\"><path d=\"M144 94 l12 12 M156 94 l-12 12\"/><path d=\"M132 68 l12 12 M144 68 l-12 12\"/><path d=\"M160 46 l12 12 M172 46 l-12 12\"/><path d=\"M150 22 l12 12 M162 22 l-12 12\"/></g><circle cx=\"166\" cy=\"12\" r=\"5\" fill=\"none\" stroke=\"#e7d18e\" stroke-width=\"3\"/><circle cx=\"180\" cy=\"14\" r=\"5\" fill=\"none\" stroke=\"#e7d18e\" stroke-width=\"3\"/></g>",
+  outdoor: "<g><circle cx=\"200\" cy=\"44\" r=\"16\" fill=\"#e0931c\"/><path d=\"M96 124 L150 46 L176 82 L196 60 L240 124 Z\" fill=\"#668062\"/><path d=\"M150 46 L164 66 L156 64 L148 72 L140 62 Z\" fill=\"#f0e2b2\"/><path d=\"M80 124 L240 124\" stroke=\"#e7d18e\" stroke-width=\"3\"/></g>",
+  evento: "<g transform=\"translate(160 72)\"><rect x=\"-34\" y=\"-36\" width=\"68\" height=\"70\" rx=\"8\" fill=\"#f0e2b2\"/><path d=\"M-34 -28 a8 8 0 0 1 8 -8 h52 a8 8 0 0 1 8 8 v12 h-68 z\" fill=\"#da7326\"/><g stroke=\"#3d5439\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"-18\" y1=\"-44\" x2=\"-18\" y2=\"-30\"/><line x1=\"18\" y1=\"-44\" x2=\"18\" y2=\"-30\"/></g><g fill=\"#668062\"><rect x=\"-22\" y=\"-6\" width=\"12\" height=\"10\" rx=\"2\"/><rect x=\"-6\" y=\"-6\" width=\"12\" height=\"10\" rx=\"2\"/><rect x=\"10\" y=\"-6\" width=\"12\" height=\"10\" rx=\"2\"/><rect x=\"-22\" y=\"10\" width=\"12\" height=\"10\" rx=\"2\"/><rect x=\"-6\" y=\"10\" width=\"12\" height=\"10\" rx=\"2\" fill=\"#da7326\"/></g></g>",
+};
+const ilustracao = (nome: string) =>
+  `<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${FUNDO_ILUSTRACAO}${ILUSTRACOES[nome] ?? ''}</svg>`;
+const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+// .heic/.heif (foto de iPhone) não abre na maioria dos navegadores.
+const fotoOk = (url?: string | null) => (url && !/\.(heic|heif)(\?|$)/i.test(url) ? url : null);
+// Mapa do tamanho do card (largo) pros locais novos.
+const mapaCard = (n: { lat?: number | null; lng?: number | null }) => (n.lat != null && n.lng != null ? miniMapa(n.lat, n.lng, 12, 640, 170) : null);
 
 // Passos do bloco "Começou agora?" (logo abaixo do topo). Pra mudar um texto
 // ou link, é só editar aqui.
@@ -115,7 +137,7 @@ const trilhas = [
   </section>
 
   {(eventosFuturos.length > 0 || cardsNovidades.length > 0) && (
-    <section class="secao secao--creme chegou">
+    <section class="secao chegou">
       <div class="container">
         <div class="chegou__topo">
           <h2>Novidades</h2>
@@ -124,18 +146,50 @@ const trilhas = [
         <div class="chegou__grade">
           {eventosFuturos.map((e) => { const d = partesData(e.data); return (
             <a href="/acontece#agenda" class={`chegou__card chegou__card--evento chegou__card--${e.organizador_tipo}`} data-data={e.data} data-fim={fimDoEvento(e)} hidden>
-              <span class="chegou__tipo" data-rotulo-evento>Próximo evento</span>
-              <strong>{e.titulo}</strong>
-              <span>{Number(d.dia)} {d.mes.toLowerCase()}{fimDoEvento(e) !== e.data ? ` a ${dataCurta(fimDoEvento(e))}` : ''} · {e.organizador}</span>
+              <span class:list={['chegou__img', { 'chegou__img--logo': fotoOk(e.logo) }]}>
+                {fotoOk(e.logo)
+                  ? <img src={fotoOk(e.logo)} alt="" loading="lazy" decoding="async" onerror="this.remove()" />
+                  : e.organizador_tipo === 'climbeiros'
+                    ? <span class="chegou__img-logo"><img src="/logo.png" alt="" loading="lazy" /></span>
+                    : <Fragment set:html={ilustracao('evento')} />}
+                <span class="chegou__data" aria-hidden="true"><b>{Number(d.dia)}</b>{d.mes}</span>
+              </span>
+              <span class="chegou__corpo">
+                <span class="chegou__tipo" data-rotulo-evento>Próximo evento</span>
+                <strong>{e.titulo}</strong>
+                <span class="chegou__texto">{Number(d.dia)} {d.mes.toLowerCase()}{fimDoEvento(e) !== e.data ? ` a ${dataCurta(fimDoEvento(e))}` : ''} · {e.organizador}</span>
+              </span>
             </a>
           ); })}
-          {cardsNovidades.map((n, i) => (
+          {cardsNovidades.map((n, i) => { const mapa = mapaCard(n); const foto = fotoOk(n.foto) || fotoOk(n.imagem) || fotoOk(n.logo); return (
             <a href={n.href} class="chegou__card" data-novidade={i}>
-              <span class="chegou__tipo">{n.tipo}</span>
-              <strong>{n.titulo}</strong>
-              <span>{n.texto ?? dataCurta(n.data)}</span>
+              <span class:list={['chegou__img', { 'chegou__img--guia': n.tipo === 'Novo guia', 'chegou__img--logo': (n.tipo === 'Parceria' || n.tipo === 'Academia') && foto }]}>
+                {mapa ? (
+                  <span class="chegou__mapa" style={`--w:${mapa.largura}px;--h:${mapa.altura}px`}>
+                    {mapa.tiles.map((t) => <img src={t.src} alt="" loading="lazy" decoding="async" style={`left:${t.x}px;top:${t.y}px`} />)}
+                    <svg class="chegou__pino" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.8 0 20.6 12 32 12 32s12-11.4 12-20.2C24 5.3 18.6 0 12 0z" fill="#da7326" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11.5" r="4.2" fill="#fff"/></svg>
+                  </span>
+                ) : n.tipo === 'Novo guia' ? (
+                  <>
+                    <Fragment set:html={ilustracao('')} />
+                    <span class="chegou__avatar" aria-hidden="true">
+                      {iniciais(n.titulo)}
+                      {foto && <img src={foto} alt="" loading="lazy" decoding="async" onerror="this.remove()" />}
+                    </span>
+                  </>
+                ) : foto ? (
+                  <img src={foto} alt="" loading="lazy" decoding="async" onerror="this.remove()" />
+                ) : (
+                  <Fragment set:html={ilustracao(n.ilustracao || 'outdoor')} />
+                )}
+              </span>
+              <span class="chegou__corpo">
+                <span class="chegou__tipo">{n.tipo}</span>
+                <strong>{n.titulo}</strong>
+                <span class="chegou__texto">{n.texto ?? dataCurta(n.data)}</span>
+              </span>
             </a>
-          ))}
+          ); })}
         </div>
         {linkWhatsAppHome && (
           <p class="chegou__wpp">Fique sabendo de tudo pelo WhatsApp: <a href={linkWhatsAppHome} target="_blank" rel="noopener">entrar na comunidade</a></p>
@@ -229,30 +283,50 @@ const trilhas = [
     text-shadow: 0 2px 12px rgba(0,0,0,0.55);
   }
 
-  /* Bloco "Acabou de chegar" (dados da página Acontece) */
-  .chegou__topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  /* Bloco "Novidades" (dados da página Acontece).
+     Fundo verde-sálvia claro + linha tracejada em cima, pra separar das trilhas (creme). */
+  .chegou { background: #dfe6d5; border-top: 3px dashed rgba(61, 84, 57, 0.35); padding-top: 44px; padding-bottom: 48px; }
+  .chegou__topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
   .chegou__topo h2 { margin: 0; }
   .chegou__topo a { font-weight: 600; }
-  .chegou__grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .chegou__grade { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .chegou__card {
-    display: grid; gap: 4px; align-content: start; background: var(--branco); color: var(--marrom);
-    border-radius: var(--raio); box-shadow: var(--sombra); padding: 16px; border-top: 4px solid var(--verde);
+    display: flex; flex-direction: column; background: #fffdf7; color: var(--marrom);
+    border-radius: var(--raio); box-shadow: 0 10px 24px -16px rgba(42, 31, 22, 0.45); overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
   }
-  .chegou__card:hover { text-decoration: none; transform: translateY(-2px); }
+  .chegou__card:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 16px 30px -18px rgba(42, 31, 22, 0.55); }
   .chegou__card[hidden] { display: none; }
-  .chegou__card strong { font-size: 1.05rem; }
-  .chegou__card span:last-child { font-size: .9rem; opacity: .8; }
-  .chegou__card--evento { --c: var(--laranja); border-top-color: var(--c); }
+  /* Imagem do topo do card */
+  .chegou__img { position: relative; display: block; height: 150px; background: var(--verde-escuro); overflow: hidden; }
+  .chegou__img > img, .chegou__img > :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Logo (academia do evento, academia nova, parceria): inteiro, sem cortar, no fundo branco */
+  .chegou__img--logo { background: #fff; border-bottom: 1px solid #eadfc4; }
+  .chegou__img--logo > img { object-fit: contain; padding: 16px 24px; }
+  /* Guia: a mesma foto de perfil da página de guias, redonda, no centro */
+  .chegou__avatar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 112px; height: 112px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--verde); color: var(--creme); font-family: var(--fonte-display); font-weight: 700; font-size: 2.2rem; border: 4px solid var(--creme); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+  .chegou__avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .chegou__img-logo { position: absolute; inset: 0; display: grid; place-items: center; }
+  .chegou__img-logo img { height: 110px; width: auto; }
+  .chegou__mapa { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); transform: translate(-50%, -50%); }
+  .chegou__mapa img { position: absolute; width: 256px; height: 256px; max-width: none; }
+  .chegou__pino { position: absolute; left: 50%; top: 50%; width: 26px; height: 34px; transform: translate(-50%, -100%); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  /* Selo de data em cima da foto do evento */
+  .chegou__data { position: absolute; right: 12px; top: 12px; display: grid; justify-items: center; min-width: 52px; padding: 6px 8px 5px; border-radius: 10px; background: var(--laranja); color: #fff; font-family: var(--fonte-display); font-size: .72rem; letter-spacing: .08em; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .chegou__data b { font-size: 1.5rem; font-weight: 700; letter-spacing: 0; margin-bottom: 2px; }
+  /* Texto do card */
+  .chegou__corpo { display: grid; gap: 4px; align-content: start; padding: 14px 16px 18px; }
+  .chegou__card strong { font-size: 1.05rem; line-height: 1.3; }
+  .chegou__texto { font-size: .9rem; opacity: .8; line-height: 1.45; }
+  .chegou__card--evento { --c: var(--laranja); }
   .chegou__card--academia { --c: var(--verde-escuro); }
   .chegou__card--comunidade { --c: #8a5a14; }
   .chegou__tipo { font-family: var(--fonte-display); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--verde-escuro); }
   .chegou__card--evento .chegou__tipo { color: var(--c); }
-  .chegou__wpp { margin: 18px 0 0; }
+  .chegou__wpp { margin: 22px 0 0; }
 
-  /* Duas seções creme seguidas: tira o espaço dobrado entre elas */
-  .comecou + .chegou { padding-top: 8px; }
   /* A corda divisória fica sobre o creme, sem faixa branca sobrando */
-  .divisor-home { background: var(--creme-claro); padding: 0 0 28px; }
+  .divisor-home { background: #dfe6d5; padding: 0 0 28px; }
   .secao-cta {
     text-align: center;
   }
