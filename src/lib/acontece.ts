@@ -162,6 +162,13 @@ const PAGINAS_NOVAS: Novidade[] = [
     href: '/beta/seguranca',
     data: '2026-12-06T20:37:00+00:00',
   },
+  {
+    tipo: 'Página nova',
+    titulo: 'Ache sua dupla',
+    texto: 'Veja quem vai escalar (academia ou rocha), publique seu convite e chame no WhatsApp.',
+    href: '/dupla',
+    data: '2026-12-17T19:00:00+00:00',
+  },
 ];
 
 // limite: quantas novidades no máximo (no total e por tabela).
