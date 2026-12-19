@@ -76,7 +76,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       <div class="dp-campo" data-campo="nome">
         <label for="dp-nome">Seu nome</label>
         <input type="text" id="dp-nome" maxlength="60" autocomplete="given-name" placeholder="Como te chamam" />
-        <div class="dp-erro">Coloca seu nome pra pessoa saber quem chamar</div>
+        <div class="dp-erro">Coloque seu nome pra pessoa saber quem chamar</div>
       </div>
 
       <div class="dp-campo" data-campo="lugar">
@@ -84,7 +84,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         <div class="dp-chips" id="dp-ambiente"></div>
         <select id="dp-lugar" class="dp-sel" aria-label="Lugar"></select>
         <input type="text" id="dp-lugar-outro" maxlength="120" placeholder="Qual lugar?" hidden />
-        <div class="dp-erro">Escolhe onde você vai escalar</div>
+        <div class="dp-erro">Escolha onde você vai escalar</div>
       </div>
 
       <div class="dp-campo dp-so-rocha">
@@ -107,7 +107,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       <div class="dp-campo" data-campo="tipos">
         <span class="dp-rotulo">Pra fazer o quê? <span class="dp-opc">pode marcar mais de um</span></span>
         <div class="dp-chips" id="dp-tipos"></div>
-        <div class="dp-erro">Marca pelo menos uma opção</div>
+        <div class="dp-erro">Marque pelo menos uma opção</div>
       </div>
 
       <div class="dp-campo">
@@ -129,7 +129,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
         <span class="dp-rotulo">Como te chamam?</span>
         <div class="dp-chips" id="dp-contato-tipo"></div>
         <input type="tel" id="dp-contato" maxlength="40" />
-        <div class="dp-erro" id="dp-erro-contato">Coloca seu contato</div>
+        <div class="dp-erro" id="dp-erro-contato">Coloque seu contato</div>
       </div>
 
       <div class="dp-campo">
@@ -163,7 +163,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     <p>O que tem de errado? Ninguém fica sabendo que foi você.</p>
     <div class="dp-chips" id="dp-den-motivo"></div>
     <textarea id="dp-den-obs" maxlength="200" placeholder="Quer contar mais? (opcional)" hidden></textarea>
-    <div class="dp-erro" id="dp-den-erro">Escolhe um motivo</div>
+    <div class="dp-erro" id="dp-den-erro">Escolha um motivo</div>
     <div class="dp-janela-acoes">
       <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
       <button type="button" class="dp-botao dp-botao--peq" id="dp-den-enviar">Enviar denúncia</button>
@@ -173,9 +173,9 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   <!-- Eu vou também (encontro oficial) -->
   <div class="dp-janela" id="dp-janela-vou" role="dialog" aria-modal="true" aria-labelledby="dp-titulo-vou" hidden>
     <h2 id="dp-titulo-vou">Bora! 🧗</h2>
-    <p id="dp-vou-desc">Coloca seu nome pra galera saber que você vai.</p>
+    <p id="dp-vou-desc">Coloque seu nome pra galera saber que você vai.</p>
     <input type="text" id="dp-vou-nome" maxlength="40" placeholder="Seu primeiro nome" autocomplete="given-name" />
-    <div class="dp-erro" id="dp-vou-erro">Coloca seu nome</div>
+    <div class="dp-erro" id="dp-vou-erro">Coloque seu nome</div>
     <label class="dp-lembrar"><input type="checkbox" id="dp-vou-mostrar" checked /> Mostrar meu nome na lista de quem vai</label>
     <div class="dp-janela-acoes">
       <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
@@ -188,7 +188,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     <h2 id="dp-titulo-nome">Como você se chama?</h2>
     <p>Pra se apresentar na mensagem.</p>
     <input type="text" id="dp-nome-zap" maxlength="40" placeholder="Seu nome" autocomplete="given-name" />
-    <div class="dp-erro" id="dp-nome-zap-erro">Coloca seu nome</div>
+    <div class="dp-erro" id="dp-nome-zap-erro">Coloque seu nome</div>
     <label class="dp-lembrar"><input type="checkbox" id="dp-nome-zap-lembrar" checked /> Lembrar meu nome neste aparelho</label>
     <div class="dp-janela-acoes">
       <button type="button" class="dp-botao dp-botao--sec dp-botao--peq" data-dp-fechar>Cancelar</button>
@@ -722,7 +722,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       const eu = vou[id]; if (!eu) return;
       b.setAttribute('disabled', '');
       const { error } = await supabase.rpc('dupla_nao_vou', { p_id: eu.id, p_codigo: eu.codigo });
-      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tenta de novo em instantes.'); }
+      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tente de novo em instantes.'); }
       delete vou[id]; gravar(K.vou, vou);
       await recarregar(); toast('Tudo bem! Fica pra próxima. 💛');
       return;
@@ -731,7 +731,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       if (acao === 'apagar' && !confirmarApagar(b)) return;
       b.setAttribute('disabled', '');
       const { error } = await supabase.rpc('dupla_gerenciar', { p_id: id, p_codigo: meus[id], p_acao: acao });
-      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tenta de novo em instantes.'); }
+      if (error) { b.removeAttribute('disabled'); return toast('Não deu certo agora. Tente de novo em instantes.'); }
       if (acao === 'apagar') { delete meus[id]; gravar(K.meus, meus); }
       await recarregar();
       toast(acao === 'fechar' ? 'Boa escalada! 🧗 Seu convite não recebe mais chamadas.' : 'Convite apagado.');
@@ -769,11 +769,11 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     abrir($('dp-janela-den'), () => {});
   }
   $('dp-den-enviar').onclick = async () => {
-    if (!den.motivo) { $('dp-den-erro').textContent = 'Escolhe um motivo'; $('dp-den-erro').classList.add('on'); return; }
+    if (!den.motivo) { $('dp-den-erro').textContent = 'Escolha um motivo'; $('dp-den-erro').classList.add('on'); return; }
     const b = $<HTMLButtonElement>('dp-den-enviar'); b.disabled = true;
     const { error } = await supabase.rpc('dupla_denunciar', { p_id: den.id, p_motivo: den.motivo, p_obs: $<HTMLTextAreaElement>('dp-den-obs').value });
     b.disabled = false;
-    if (error) { $('dp-den-erro').textContent = 'Não deu certo agora. Tenta de novo em instantes.'; $('dp-den-erro').classList.add('on'); return; }
+    if (error) { $('dp-den-erro').textContent = 'Não deu certo agora. Tente de novo em instantes.'; $('dp-den-erro').classList.add('on'); return; }
     denunciados.push(den.id); gravar(K.den, denunciados);
     fecharAtual?.(); render(); toast('Valeu por avisar! A equipe vai dar uma olhada. 🙏');
   };
@@ -785,17 +785,17 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const c = convites.find((x) => x.id === id)!;
     $<HTMLInputElement>('dp-vou-nome').value = lembrado?.nome?.split(' ')[0] ?? '';
     $<HTMLInputElement>('dp-vou-mostrar').checked = true; $('dp-vou-erro').classList.remove('on');
-    $('dp-vou-desc').textContent = `${maiuscula(rotuloDia(c.data, true))}, ${c.hora}, em ${c.lugar}. Coloca seu nome pra galera saber que você vai.`;
+    $('dp-vou-desc').textContent = `${maiuscula(rotuloDia(c.data, true))}, ${c.hora}, em ${c.lugar}. Coloque seu nome pra galera saber que você vai.`;
     abrir($('dp-janela-vou'), () => {});
   }
   $('dp-vou-confirmar').onclick = async () => {
     const nome = $<HTMLInputElement>('dp-vou-nome').value.trim();
-    if (!nome) { $('dp-vou-erro').textContent = 'Coloca seu nome'; $('dp-vou-erro').classList.add('on'); return; }
+    if (!nome) { $('dp-vou-erro').textContent = 'Coloque seu nome'; $('dp-vou-erro').classList.add('on'); return; }
     const mostrar = $<HTMLInputElement>('dp-vou-mostrar').checked;
     const b = $<HTMLButtonElement>('dp-vou-confirmar'); b.disabled = true;
     const { data, error } = await supabase.rpc('dupla_vou', { p_convite: vouId, p_nome: nome, p_mostrar: mostrar });
     b.disabled = false;
-    if (error || !data) { $('dp-vou-erro').textContent = 'Não deu certo agora. Tenta de novo em instantes.'; $('dp-vou-erro').classList.add('on'); return; }
+    if (error || !data) { $('dp-vou-erro').textContent = 'Não deu certo agora. Tente de novo em instantes.'; $('dp-vou-erro').classList.add('on'); return; }
     vou[vouId] = { id: data.id, codigo: data.codigo, nome, mostrar }; gravar(K.vou, vou);
     fecharAtual?.(); await recarregar();
     toast('Te vejo lá! 🙌 Se mudar de ideia, é só tocar em “Não vou mais”.');
@@ -929,10 +929,10 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     const input = e.target as HTMLInputElement; const arq = input.files?.[0]; input.value = '';
     $('dp-erro-foto').classList.remove('on');
     if (!arq) return;
-    if (/hei[cf]/i.test(arq.type) || /\.hei[cf]$/i.test(arq.name)) return erroFoto('Essa foto está em HEIC (formato do iPhone). Tira um print dela e escolhe o print 🙂');
-    if (arq.size > 15 * 1024 * 1024) return erroFoto('Essa foto é muito grande. Escolhe outra (até 15 MB).');
+    if (/hei[cf]/i.test(arq.type) || /\.hei[cf]$/i.test(arq.name)) return erroFoto('Essa foto está em HEIC (formato do iPhone). Tire um print dela e escolha o print 🙂');
+    if (arq.size > 15 * 1024 * 1024) return erroFoto('Essa foto é muito grande. Escolha outra (até 15 MB).');
     const blob = await fotoQuadrada(arq);
-    if (!blob) return erroFoto('Não consegui abrir essa foto. Tenta outra, ou um print dela.');
+    if (!blob) return erroFoto('Não consegui abrir essa foto. Tente outra, ou um print dela.');
     f.fotoBlob = blob; f.fotoUrl = null; mostrarFoto(URL.createObjectURL(blob));
   };
   $('dp-foto-tirar').onclick = () => { f.fotoBlob = null; f.fotoUrl = null; mostrarFoto(null); };
@@ -944,13 +944,13 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
     if (!lugar || (lugar === 'outro' && $<HTMLInputElement>('dp-lugar-outro').value.trim().length < 2)) erros.push(['lugar']);
     const data = $<HTMLInputElement>('dp-data').value;
     if (!f.dia || !$<HTMLInputElement>('dp-hora').value || (f.dia === 'outro' && !data)) erros.push(['quando', 'Falta o dia ou o horário']);
-    else if (f.dia === 'outro' && (data < iso(hoje) || data > iso(addDias(60)))) erros.push(['quando', 'Escolhe um dia entre hoje e os próximos 2 meses']);
+    else if (f.dia === 'outro' && (data < iso(hoje) || data > iso(addDias(60)))) erros.push(['quando', 'Escolha um dia entre hoje e os próximos 2 meses']);
     if (!f.tipos.length) erros.push(['tipos']);
     const c = $<HTMLInputElement>('dp-contato').value.trim();
     if (f.contatoTipo === 'whatsapp') {
       let n = c.replace(/\D/g, ''); if (/^55\d{10,11}$/.test(n)) n = n.slice(2);
-      if (n.length < 10 || n.length > 11) erros.push(['contato', c ? 'Confere o número com DDD (ex.: 11 99999-9999)' : 'Coloca seu WhatsApp com DDD']);
-    } else if (!/^@?[A-Za-z0-9._]{1,30}$/.test(c)) erros.push(['contato', c ? 'Confere seu @ (só letras, números, ponto e _)' : 'Coloca seu @ do Instagram']);
+      if (n.length < 10 || n.length > 11) erros.push(['contato', c ? 'Confira o número com DDD (ex.: 11 99999-9999)' : 'Coloque seu WhatsApp com DDD']);
+    } else if (!/^@?[A-Za-z0-9._]{1,30}$/.test(c)) erros.push(['contato', c ? 'Confira seu @ (só letras, números, ponto e _)' : 'Coloque seu @ do Instagram']);
     return erros;
   }
 
@@ -975,10 +975,10 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
   $('dp-form').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.dp-chip')) resetarDuplicado(); });
 
   const MSG_ERRO: Record<string, string> = {
-    data_invalida: 'Escolhe um dia entre hoje e os próximos 2 meses.',
-    whatsapp_invalido: 'Confere o número do WhatsApp com DDD.',
-    instagram_invalido: 'Confere o @ do Instagram.',
-    limite_diario: 'Você já publicou muitos convites hoje. Tenta de novo amanhã 🙂',
+    data_invalida: 'Escolha um dia entre hoje e os próximos 2 meses.',
+    whatsapp_invalido: 'Confira o número do WhatsApp com DDD.',
+    instagram_invalido: 'Confira o @ do Instagram.',
+    limite_diario: 'Você já publicou muitos convites hoje. Tente de novo amanhã 🙂',
   };
 
   $<HTMLFormElement>('dp-form').onsubmit = async (e) => {
@@ -1027,7 +1027,7 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
       });
       if (error || !r) {
         const chave = Object.keys(MSG_ERRO).find((k) => error?.message?.includes(k));
-        const el = $('dp-erro-envio'); el.textContent = chave ? MSG_ERRO[chave] : 'Não deu certo agora. Confere sua internet e tenta de novo.'; el.classList.add('on');
+        const el = $('dp-erro-envio'); el.textContent = chave ? MSG_ERRO[chave] : 'Não deu certo agora. Confira sua internet e tente de novo.'; el.classList.add('on');
         return;
       }
       meus[r.id] = r.codigo; gravar(K.meus, meus);
@@ -1053,6 +1053,6 @@ const lugares = { academia: agrupar(academiasDb), rocha: agrupar(locaisDb) };
 
   // ---------------- início ----------------
   carregar().then(render).catch(() => {
-    $('dp-resultado').innerHTML = '<p class="dp-falha">Não consegui carregar os convites agora. Confere sua internet e recarrega a página.</p>';
+    $('dp-resultado').innerHTML = '<p class="dp-falha">Não consegui carregar os convites agora. Confira sua internet e recarregue a página.</p>';
   });
 </script>
