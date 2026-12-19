@@ -243,7 +243,7 @@ const EQ = '<span class="selo selo--equipe">Só a equipe vê</span>';
     form.reset();
     if (campoTipoOutro) campoTipoOutro.hidden = true;
     status.textContent = erroContato
-      ? `Recebemos o evento, mas seu contato não foi junto. Manda um e-mail pra contato@climbeiros.com.br com o nome do evento ("${txt(dados.titulo)}") pra gente conseguir falar com você.`
+      ? `Recebemos o evento, mas seu contato não foi junto. Mande um e-mail pra contato@climbeiros.com.br com o nome do evento ("${txt(dados.titulo)}") pra gente conseguir falar com você.`
       : 'Recebemos o evento! Depois da checagem da equipe, ele aparece na agenda. 🧗';
     btn.removeAttribute('disabled');
   });
